@@ -40,16 +40,17 @@ class ReviewFixPrBodyUpdateTest(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, flow)
 
-    def test_offer_requires_an_accurate_existing_body_before_skipping(self):
+    def test_offer_requires_a_verified_reviewer_relevant_candidate(self):
         content = " ".join(CORE_PATH.read_text(encoding="utf-8").split())
         for required in (
-            "already covers the pushed changes and remains accurate",
-            "purpose, behavior, scope, and validation",
-            "Test-only or other supporting changes can qualify",
-            "never skip based on file type alone",
-            "If even a test count or command becomes outdated, ask.",
-            "If fetching the body or diff fails, or the assessment is uncertain, ask",
-            "retry any failed context fetch before drafting",
+            "materially help the reviewer assess",
+            "purpose, behavior, scope, risk, or how to reproduce or verify",
+            "Omit incidental formatting, behavior-preserving lint fixes, test-count-only changes",
+            "if it changes behavior or materially changes what reviewers can verify",
+            "Include only the reviewer-relevant changes when mixed with incidental edits",
+            "If fetching the body or diff fails, retry the failed fetch once.",
+            "report the reason and skip the offer if the assessment still cannot be made",
+            "Skip the offer and record the PR body as skipped if no candidates remain",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, content)
@@ -60,12 +61,8 @@ class ReviewFixPrBodyUpdateTest(unittest.TestCase):
         content = " ".join(CORE_PATH.read_text(encoding="utf-8").split())
         for required in (
             "### PR bodyへの反映候補",
-            "bullet list of completed work worth adding or correcting",
-            "purpose, behavior, scope, or validation",
-            "stating what each proposed update would explain",
-            "omit work already covered accurately",
-            "list only verified candidates and state what remains unconfirmed and why",
-            "say so without inventing candidates",
+            "what to add or correct and why it matters for review",
+            "Limit the draft to the proposed candidates",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, content)
