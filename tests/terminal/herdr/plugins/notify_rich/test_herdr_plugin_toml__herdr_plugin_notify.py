@@ -671,6 +671,23 @@ class HerdrPluginNotifyTest(unittest.TestCase):
         self.assertFalse(events)
         self.assertEqual(renames, ["w1:t4|CODEX_IDWAIT4"])
 
+    def test_codex_done_with_implementation_model_menu_uses_wait_summary(self):
+        message = ("Luna を推奨します。\n\n"
+                   "1. Use Luna subagent (Recommended)\n"
+                   "2. Continue with current model\n"
+                   "3. Use Terra subagent\n"
+                   "4. Use Sol subagent\n\n"
+                   "番号で選べます。\n\n### 残っていること\n実装を続けます。")
+        result, events = self.run_plugin(
+            agent="codex", agent_status="done",
+            codex_transcript=self.codex_transcript_fixture(assistant_text=message),
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(events[0].startswith("title=CODEX_IDWAIT Codex応答待ち "), events)
+        self.assertTrue(events[1].startswith("message=✋ Luna を推奨します。"), events)
+        self.assertIn("sound=request", events)
+
     def test_codex_pending_question_notification_api_failure_uses_waiting_fallback(self):
         result, events = self.run_plugin(
             agent="codex",

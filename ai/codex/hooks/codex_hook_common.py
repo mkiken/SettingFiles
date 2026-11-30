@@ -60,6 +60,16 @@ def assistant_response_needs_user_input(message: str) -> bool:
     if assistant_response_contains_proposed_plan(message):
         return True
 
+    model_menu = re.search(
+        r"(?m)^[ \t]*1\.[ \t]+\*{0,2}Use (Luna|Terra|Sol) subagent\b[^\n]*\n"
+        r"[ \t]*2\.[ \t]+\*{0,2}Continue with current model\b[^\n]*\n"
+        r"[ \t]*3\.[ \t]+\*{0,2}Use (Luna|Terra|Sol) subagent\b[^\n]*\n"
+        r"[ \t]*4\.[ \t]+\*{0,2}Use (Luna|Terra|Sol) subagent\b[^\n]*$",
+        assistant_response_plan_scan_text(message),
+    )
+    if model_menu and set(model_menu.groups()) == {"Luna", "Terra", "Sol"}:
+        return True
+
     request_scan_text = assistant_response_question_scan_text(message)
 
     if re.search(r"[？?]", request_scan_text):

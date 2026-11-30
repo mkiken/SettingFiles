@@ -86,6 +86,28 @@ def run_module(subcommand, stdin_text, codex_home):
     )
 
 
+class TestAssistantResponseNeedsUserInput(unittest.TestCase):
+    def test_implementation_model_menu(self):
+        menu = ("1. Use Luna subagent (Recommended)\n"
+                "2. Continue with current model\n"
+                "3. Use Terra subagent\n"
+                "4. Use Sol subagent")
+        bold_menu = ("1. **Use Sol subagent** (recommended)\n"
+                     "2. **Continue with current model** — current\n"
+                     "3. **Use Luna subagent**\n"
+                     "4. **Use Terra subagent**")
+        cases = [
+            (menu + "\n\n### 残っていること\n実装を続けます。", True),
+            (bold_menu, True),
+            ("```markdown\n" + menu + "\n```", False),
+            (menu.rsplit("\n", 1)[0], False),
+            (menu.replace("Use Sol subagent", "Use Luna subagent"), False),
+        ]
+        for message, expected in cases:
+            with self.subTest(message=message):
+                self.assertEqual(chc.assistant_response_needs_user_input(message), expected)
+
+
 class TestFormatAnalysisForEval(unittest.TestCase):
     def test_bool_fields_lowercase_unquoted(self):
         cases = [
