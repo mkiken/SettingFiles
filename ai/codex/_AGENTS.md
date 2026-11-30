@@ -189,6 +189,10 @@ When these criteria apply, load the `plan-review` skill and follow its
 platform workflow. A platform-specific prompt may replace these criteria with
 stricter gates.
 
+# Outstanding Work at Turn End
+
+When ending a turn with unresolved user decisions or unfinished agreed work, end the response with a short Outstanding Work section (「残っていること」 in Japanese). Include earlier unanswered decisions as well as current ones. For each item, name the task or group and state who needs to act and the next action or resumption condition. Continue authorized work whenever possible. Keep each platform's confirmation flow and required response format, and refer to questions already asked without repeating their choices. Omit the list when nothing remains.
+
 # Task Completion
 
 When finishing an implementation, fix, configuration, review, or investigation-delivery task, or any task that left session-created temp files or worktrees, load the `task-completion` skill and follow it: temp file and worktree cleanup, the commit/push confirmation, the PR findings handoff, and the improvement-proposal check. Also load it for any turn that delivers verification or investigation results for a specific GitHub PR, even a short Q&A. Otherwise skip it in ordinary conversation, clarification-only turns, active progress updates, and pre-completion confirmation questions.
