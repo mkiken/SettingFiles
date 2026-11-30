@@ -104,3 +104,14 @@ After the posting mechanics' verification succeeds, `mkdir -p <RUN_DIR>/post` an
 ```
 
 `items` covers every selected id. `status` is `posted` or `skipped`; `inline` records whether the item became an inline comment. `reason` is required for `skipped` and `null` otherwise. If posting stops before verification, do not write the file.
+
+## Temp worktree cleanup
+
+As the last step, after `post_state.json` is written, run `python3 ~/.config/ai-pr/bin/ai_review_finish.py check <RUN_DIR>` and branch on its exit code:
+
+- `3`: no review temp worktree is recorded; do nothing.
+- `0`: every item is handled and the temp worktree is clean and pushed. Ask once with exactly `一時worktreeとレポートサーバーを削除する` / `残す`, stating that the report server stops too and that the current directory disappears if it is that worktree. On approval run `python3 ~/.config/ai-pr/bin/ai_review_finish.py cleanup <RUN_DIR>` and report its output.
+- `1`: print its pending-item lines, then `一時worktreeは残置。不要なら review-cleanup <RUN_DIR>`.
+- `4`: report `全項目対応済みだが一時worktreeに未コミット変更か未pushコミットあり。解消後に review-cleanup <RUN_DIR>`.
+
+Skip this step when review-consider drives this skill; it runs the check once at its own Finish.

@@ -36,7 +36,7 @@ Retain file-overlap serialization: waiting groups begin only after overlapping p
 
 Use **Confirm & Merge (serial)** with these three authored choices, in this order: `コミット & 親ブランチにマージ` / `コミットのみ` / `コミットしない`, mapping to `commit_merge`, `commit_only`, `no_commit`. This considered-entry exception deliberately defers push; never offer or execute per-group push. Follow worktree-task's staging, commit, clean-parent, merge/conflict and independent cleanup checks. Apply source-repository commit/fetch gates. Local merges may proceed while other investigations and implementations run. After each verified merge, atomically update expected_parent_oid and fix outcomes, then reconsider waiting groups. Resume skips recorded completed outcomes; do not reset or reimplement them automatically.
 
-Return control to review-consider between transitions so it can process new research completions and user decisions. The same parent alone writes state, commits and merges, with one confirmation and one merge active at a time. Defer **Finish**, final integrated tests, the single final push confirmation and PR body update to review-consider; its final push uses worktree-task by reference. No intermediate remote-head update is authorized.
+Return control to review-consider between transitions so it can process new research completions and user decisions. The same parent alone writes state, commits and merges, with one confirmation and one merge active at a time. Defer **Finish**, **Temp worktree cleanup**, final integrated tests, the single final push confirmation and PR body update to review-consider; its final push uses worktree-task by reference. No intermediate remote-head update is authorized.
 
 ## Item Selection
 
@@ -118,6 +118,7 @@ Item status stays `pending|fixed|skipped|rejected` — review-merge's carryover 
 2. After all items, run the repository's relevant tests (follow the project's documented test command).
 3. Write `<RUN_DIR>/fix/fix_state.json` per the schema above with the final per-item outcomes (terminal statuses only) — the next merge run reads it for carryover.
 4. Final summary in Japanese: per item — 修正済み (what changed, files touched) or スキップ (why); then `git diff --stat` output. Do not commit — leave the commit decision to the session's normal workflow.
+5. Run **Temp worktree cleanup** below.
 
 ## Subagent Flow
 
@@ -189,3 +190,14 @@ Otherwise, before the question, show `### PR bodyへの反映候補` with a conc
 Otherwise ask once `今回の変更に合わせてPR bodyを更新しますか？` with exactly `PR bodyを更新する` / `更新しない`.
 
 On `PR bodyを更新する`, retry any failed context fetch before drafting, then read <PR_BODY_DOCS> (adapter-defined) and follow its Drafting Rules and Confirmation Flow in full. Never shorten the flow: show the `--color=always` colored diff, paste the `--no-color` diff verbatim in a ````diff block, list `### 変更点の概要`, check for removed manual content, re-show the diff after any revision, and verify the applied body. Never ask to apply a body from a summary alone. Report the result (更新済み / スキップ / ⚠️ failure) as the last summary line.
+
+## Temp worktree cleanup
+
+As the last step (after the PR body update when it applies), run `python3 ~/.config/ai-pr/bin/ai_review_finish.py check <RUN_DIR>` and branch on its exit code:
+
+- `3`: no review temp worktree is recorded; do nothing.
+- `0`: every item is handled and the temp worktree is clean and pushed. Ask once with exactly `一時worktreeとレポートサーバーを削除する` / `残す`, stating that the report server stops too and that the current directory disappears if it is that worktree. On approval run `python3 ~/.config/ai-pr/bin/ai_review_finish.py cleanup <RUN_DIR>` and report its output.
+- `1`: print its pending-item lines, then `一時worktreeは残置。不要なら review-cleanup <RUN_DIR>`.
+- `4`: report `全項目対応済みだが一時worktreeに未コミット変更か未pushコミットあり。解消後に review-cleanup <RUN_DIR>`.
+
+Skip this step when review-consider drives this skill; it runs the check once at its own Finish.
