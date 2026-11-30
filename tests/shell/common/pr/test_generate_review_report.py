@@ -194,20 +194,25 @@ const DATA = {run_dir:"/tmp/review's run"}, state = {}, savedSnapshot = "{}";
 let copied;
 const navigator = {clipboard:{writeText:async value=>{copied=value;}}};
 const window = {isSecureContext:true};
-const showToast = ()=>{};
+let toast;
+const showToast = (message,kind)=>{toast=[message,kind];};
 FUNCTIONS
 (async()=>{
   for(const [provider,name,next] of [["cx","Codex","Claude"],["cl","Claude","Codex"],["cx","Codex","Claude"]]){
     assert.strictEqual(button.value,provider);
     assert.strictEqual(label.textContent,name);
-    for(const kind of ["fix","post","consider"]){
+    for(const [kind, target] of [["fix","修正"],["post","投稿"],["consider","検討"]]){
       await copyCommand(kind);
       assert.strictEqual(copied,provider+"-review-"+kind+" '/tmp/review'\\''s run'");
+      assert.deepStrictEqual(toast,["✅ "+target+"コマンドをコピーしました",undefined]);
     }
     toggleCopyProvider();
     assert.ok(button.attrs["aria-label"].includes(next));
     assert.strictEqual(button.title,name+"に切り替え");
   }
+  navigator.clipboard.writeText=async()=>{throw Error("failed");};
+  await copyCommand("post");
+  assert.deepStrictEqual(toast,["投稿コマンドをコピーできませんでした","error"]);
 })().catch(e=>{console.error(e);process.exit(1);});
 """.replace("FUNCTIONS", toggle + "\n" + copy_text + "\n" + copy)
         subprocess.run(["node", "-e", script], check=True, env=sanitized_env(),
