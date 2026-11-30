@@ -1428,3 +1428,46 @@ function fwtr() {
   (( ${#branches[@]} > 0 )) || return $EXIT_CODE_SIGINT
   wtr "${branches[@]}"
 }
+
+# 現在のリポジトリのworktreeを複数選択して削除する
+function fgwtr() {
+  local current raw field wt_path branch record index first=true
+  current=$(git rev-parse --show-toplevel) || return $?
+  local -a candidates=() paths=() selected_paths=()
+  raw=$(git worktree list --porcelain -z) || return $?
+  while IFS= read -r -d '' field; do
+    case "$field" in
+      'worktree '*) wt_path="${field#worktree }"; branch='' ;;
+      'branch refs/heads/'*) branch="${field#branch refs/heads/}" ;;
+      '')
+        if $first; then
+          first=false
+        elif [[ -n "$branch" && "$wt_path" != "$current" ]]; then
+          paths+=("$wt_path")
+          candidates+=("${#paths}"$'\t'"${(V)branch}  ${(V)wt_path}")
+        fi
+        ;;
+    esac
+  done < <(printf '%s' "$raw")
+  if (( ${#candidates[@]} == 0 )); then
+    echo '削除可能なworktreeがありません' >&2
+    return $EXIT_CODE_SIGINT
+  fi
+  local selected
+  selected=$(printf '%s\n' "${candidates[@]}" | filter --multi --delimiter $'\t' --with-nth 2 --header '削除するworktreeを選択' --prompt 'remove> ') || return $?
+  [[ -n "$selected" ]] || return $EXIT_CODE_SIGINT
+  while IFS= read -r record; do
+    [[ "$record" == *$'\t'* ]] || return 1
+    index="${record%%$'\t'*}"
+    [[ "$index" == <-> ]] && (( index >= 1 && index <= ${#paths[@]} )) || return 1
+    selected_paths+=("${paths[index]}")
+  done <<< "$selected"
+  printf '削除対象:\n'
+  printf '%s\n' "${(@V)selected_paths}"
+  confirm '選択したworktreeを削除しますか？' || return $EXIT_CODE_SIGINT
+  local result=0
+  for wt_path in "${selected_paths[@]}"; do
+    git worktree remove -- "$wt_path" || result=1
+  done
+  return $result
+}
