@@ -2,6 +2,14 @@
 
 Fill the blocks below into one file. Keep it compact; remove blocks that do not apply.
 
+## Large diffs and tool output
+
+For large diffs, list the changed files in the brief and attach the exact diff in per-file chunks. Split large files' diffs by hunk if needed. Give the reviewer the relevant paths and line ranges, and tell them to read one chunk at a time in small windows. Expand to callers, tests, and adjacent lines as needed. Keep the full diff available for coverage checks without asking the reviewer to load it or long source files in one tool call.
+
+Claude Code CLI can continue after normal auto-compaction. `Autocompact is thrashing` is a separate fatal error that reports the context refilling to its limit within three turns of compaction three times in a row. Large or repeated tool results are a possible contributor. Check their sizes in the failed session transcript before attributing the error to them.
+
+## Template
+
 ```text
 <task>
 {only the question, phrased as a direct question to you}
