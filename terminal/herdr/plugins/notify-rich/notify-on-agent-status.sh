@@ -62,7 +62,8 @@ agent_status="$(print -r -- "$event_json" \
 # (same format as the tmux hooks) resolved via agent_session.value == session_id, falling
 # back to terminal_title_stripped when the transcript cannot be resolved — see the
 # notify_body block below. Codex's choice prompts fire no codex hook, so this
-# plugin must stay codex's single notifier under Herdr; only the body text is enriched.
+# plugin must stay codex's single notifier under Herdr; transcript analysis also marks
+# the tab as waiting when the same Codex session is still done.
 
 herdr_bin="${HERDR_BIN_PATH:-herdr}"
 pane_id="${HERDR_PANE_ID:-}"
@@ -135,6 +136,39 @@ title_text="$(print -r -- "$pane_json" | jq -r '.result.pane.terminal_title_stri
 session_id="$(print -r -- "$pane_json" | jq -r '.result.pane.agent_session.value // empty' 2>/dev/null)"
 [[ -z "$title_text" ]] && title_text="(no title)"
 
+# Analyze once for both the tab glyph and the notification.
+if [[ "$agent" == "codex" && -n "$session_id" \
+      && "$event_kind" == (pane.agent_status_changed|pane_agent_status_changed) \
+      && "$agent_status" == (done|blocked) ]]; then
+  codex_notification="$(
+    setopt bsd_echo 2>/dev/null
+    analysis="$(jq -n --arg sid "$session_id" '{session_id: $sid}' 2>/dev/null \
+      | python3 "${REPO_ROOT}/ai/codex/hooks/codex_hook_common.py" analyze 2>/dev/null)"
+    [[ $? -ne 0 || -z "$analysis" ]] && exit 0
+    eval "$analysis"
+    if [[ "$agent_status" == "done" && "${WAITING_FOR_USER_RESPONSE:-}" == "true" ]] \
+       && print -rn -- "${LAST_ASSISTANT_MESSAGE:-}" | python3 "${REPO_ROOT}/shell/tmux/herdr_review_sessions.py" output-matches "$agent" "$session_id" 2>/dev/null; then
+      print -r -- '{"waiting":true,"review_suppressed":true}'
+      exit 0
+    fi
+    source "${REPO_ROOT}/shell/tmux/ai_notification_summary.sh" 2>/dev/null || exit 0
+    # blocked（herdr検知の入力待ち）と、doneでもアシスタントが質問で終えた場合は
+    # tmuxの✋応答待ちと同じく最終アシスタントメッセージを出す。それ以外の完了は
+    # タスク種別絵文字＋最新の応答（空なら最新の依頼）。
+    summary="$(if [[ "$agent_status" == "blocked" || "${WAITING_FOR_USER_RESPONSE:-}" == "true" ]]; then
+      build_session_summary "✋" "${LAST_ASSISTANT_MESSAGE:-}" \
+        "${USER_MESSAGE_COUNT:-0}" "${SESSION_DURATION_FORMATTED:-}"
+    else
+      build_session_summary "$(guess_task_type_emoji "${FIRST_USER_MESSAGE:-}")" \
+        "${LAST_ASSISTANT_MESSAGE:-${LAST_USER_MESSAGE:-}}" "${USER_MESSAGE_COUNT:-0}" "${SESSION_DURATION_FORMATTED:-}"
+    fi)" || exit 0
+    jq -n --arg summary "$summary" \
+      --argjson waiting "${WAITING_FOR_USER_RESPONSE:-false}" \
+      --argjson analyzed "$([[ ${ASSISTANT_MESSAGE_COUNT:-0} -gt 0 ]] && print true || print false)" \
+      '{summary: $summary, waiting: $waiting, analyzed: $analyzed}'
+  )"
+fi
+
 # ラベル解析成功時だけ1（非エディタ由来）へ更新する。未計算・解析失敗は2として
 # タブrenameと会話title採用を止め、通知本文も採用済みstateへfail-closedする。
 editor_title_rc=2
@@ -173,6 +207,15 @@ if [[ -n "$tab_id" ]]; then
       blocked) status_emoji="$EMOJI_STATUS_NOTIFICATION" ;;
       done)    status_emoji="$EMOJI_STATUS_COMPLETED" ;;
     esac
+
+    if [[ "$agent" == "codex" && "$agent_status" == "done" && "$tab_status" == "done" ]] \
+       && print -r -- "$codex_notification" | jq -e '.waiting == true' >/dev/null 2>&1; then
+      live_pane_json="$("$herdr_bin" pane get "$pane_id" 2>/dev/null)"
+      if print -r -- "$live_pane_json" | jq -e --arg sid "$session_id" \
+        '.result.pane | .agent == "codex" and .agent_status == "done" and .agent_session.value == $sid' >/dev/null 2>&1; then
+        status_emoji="$EMOJI_STATUS_NOTIFICATION"
+      fi
+    fi
 
     # 絵文字除去、ラベル/タイトルのHerdr既定判定、エディタ由来判定を1 Python
     # processへ統合する。stdoutはshell-safeな固定名代入だけ。終了状態・値契約の
@@ -428,34 +471,10 @@ if [[ "$agent" == "claude" ]] && (( editor_title_rc != 1 )); then
   notify_body="${last_auto_label:-(no title)}"
 fi
 [[ "$agent" == "claude" && -n "${claude_summary:-}" ]] && notify_body="$claude_summary"
-if [[ "$agent" == "codex" && -n "$session_id" ]]; then
-  codex_notification="$(
-    setopt bsd_echo 2>/dev/null
-    analysis="$(jq -n --arg sid "$session_id" '{session_id: $sid}' 2>/dev/null \
-      | python3 "${REPO_ROOT}/ai/codex/hooks/codex_hook_common.py" analyze 2>/dev/null)"
-    [[ $? -ne 0 || -z "$analysis" ]] && exit 0
-    eval "$analysis"
-    if [[ "$agent_status" == "done" && "${WAITING_FOR_USER_RESPONSE:-}" == "true" ]] \
-       && print -rn -- "${LAST_ASSISTANT_MESSAGE:-}" | python3 "${REPO_ROOT}/shell/tmux/herdr_review_sessions.py" output-matches "$agent" "$session_id" 2>/dev/null; then
-      exit 10
-    fi
-    source "${REPO_ROOT}/shell/tmux/ai_notification_summary.sh" 2>/dev/null || exit 0
-    # blocked（herdr検知の入力待ち）と、doneでもアシスタントが質問で終えた場合は
-    # tmuxの✋応答待ちと同じく最終アシスタントメッセージを出す。それ以外の完了は
-    # タスク種別絵文字＋最新の応答（空なら最新の依頼）。
-    summary="$(if [[ "$agent_status" == "blocked" || "${WAITING_FOR_USER_RESPONSE:-}" == "true" ]]; then
-      build_session_summary "✋" "${LAST_ASSISTANT_MESSAGE:-}" \
-        "${USER_MESSAGE_COUNT:-0}" "${SESSION_DURATION_FORMATTED:-}"
-    else
-      build_session_summary "$(guess_task_type_emoji "${FIRST_USER_MESSAGE:-}")" \
-        "${LAST_ASSISTANT_MESSAGE:-${LAST_USER_MESSAGE:-}}" "${USER_MESSAGE_COUNT:-0}" "${SESSION_DURATION_FORMATTED:-}"
-    fi)" || exit 0
-    jq -n --arg summary "$summary" \
-      --argjson waiting "${WAITING_FOR_USER_RESPONSE:-false}" \
-      --argjson analyzed "$([[ ${ASSISTANT_MESSAGE_COUNT:-0} -gt 0 ]] && print true || print false)" \
-      '{summary: $summary, waiting: $waiting, analyzed: $analyzed}'
-  )"
-  [[ $? -eq 10 ]] && exit 0
+if [[ "$agent" == "codex" ]]; then
+  if print -r -- "$codex_notification" | jq -e '.review_suppressed == true' >/dev/null 2>&1; then
+    exit 0
+  fi
   codex_summary="$(print -r -- "$codex_notification" | jq -r '.summary // empty' 2>/dev/null)"
   [[ -n "$codex_summary" ]] && notify_body="$codex_summary"
   if [[ "$agent_status" == "done" ]] \

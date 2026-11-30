@@ -72,6 +72,8 @@ class HerdrPluginNotifyTest(unittest.TestCase):
         review_record: str | None = None,
         review_output: str | None = None,
         review_output_state: str = "fresh",
+        live_pane_status: str | None = None,
+        live_session_id: str | None = None,
     ) -> tuple[subprocess.CompletedProcess[str], Path]:
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -226,6 +228,9 @@ class HerdrPluginNotifyTest(unittest.TestCase):
                     if pane_get_empty
                     else {"result": {"pane": pane_fields}}
                 )
+                live_fields = {**pane_fields, "agent_status": live_pane_status or agent_status,
+                               "agent_session": {"value": live_session_id or session_id}}
+                live_result = {"result": {"pane": live_fields}}
                 tab_fields = {"agent_status": agent_status, "label": tab_label}
                 if tab_number:
                     tab_fields["number"] = tab_number
@@ -240,7 +245,7 @@ class HerdrPluginNotifyTest(unittest.TestCase):
                 fake_herdr.write_text(
                     "#!/bin/bash\n"
                     'if [[ "$1" == "pane" && "$2" == "get" ]]; then\n'
-                    f"  echo '{json.dumps(pane_result)}'\n"
+                    f"  if [[ -f '{root}/pane_seen' ]]; then echo '{json.dumps(live_result)}'; else touch '{root}/pane_seen'; echo '{json.dumps(pane_result)}'; fi\n"
                     'elif [[ "$1" == "tab" && "$2" == "get" ]]; then\n'
                     f"  echo '{json.dumps(tab_result)}'\n"
                     'elif [[ "$1" == "tab" && "$2" == "rename" ]]; then\n'
@@ -627,9 +632,12 @@ class HerdrPluginNotifyTest(unittest.TestCase):
     def test_codex_done_with_pending_question_uses_wait_summary(self):
         # doneでもアシスタントが質問で終えた場合（WAITING_FOR_USER_RESPONSE=true）は
         # tmuxと同じく✋＋アシスタントメッセージを本文にする。
+        renames = []
         result, events = self.run_plugin(
             agent="codex",
             agent_status="done",
+            tab_label="[1] custom",
+            rename_observer=renames,
             codex_transcript=self.codex_transcript_fixture(
                 assistant_text="どちらの方式にしますか？",
                 followup_messages=("Implement the plan.",)
@@ -640,6 +648,28 @@ class HerdrPluginNotifyTest(unittest.TestCase):
         self.assertIn("message=✋ どちらの方式にしますか？", events)
         self.assertTrue(events[0].startswith("title=CODEX_IDWAIT Codex応答待ち "), events)
         self.assertIn("sound=request", events)
+        self.assertEqual(renames, ["w1:t4|[1] CODEX_IDWAITcustom"])
+
+    def test_codex_waiting_label_requires_same_live_session_and_status(self):
+        transcript = self.codex_transcript_fixture(assistant_text="どちらにしますか？")
+        for change in ({"live_pane_status": "working"}, {"live_session_id": "other"}):
+            with self.subTest(change=change):
+                renames = []
+                result, _ = self.run_plugin(agent="codex", codex_transcript=transcript,
+                                            rename_observer=renames, **change)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(renames, ["w1:t4|CODEX_IDDONE4"])
+
+    def test_codex_review_waiting_label_survives_notification_suppression(self):
+        answer = "レビュー結果です。投稿する番号を指定してください。"
+        renames = []
+        result, events = self.run_plugin(
+            agent="codex", codex_transcript=self.codex_transcript_fixture(assistant_text=answer),
+            review_session=True, review_output=answer, rename_observer=renames,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(events)
+        self.assertEqual(renames, ["w1:t4|CODEX_IDWAIT4"])
 
     def test_codex_pending_question_notification_api_failure_uses_waiting_fallback(self):
         result, events = self.run_plugin(
