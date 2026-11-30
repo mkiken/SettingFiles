@@ -261,7 +261,7 @@ _freview_create_temp_worktree() {
 # 新規workspaceにするため中継ペインを置かず、AI_REVIEW_CWDで対象worktreeをreviewへ伝える
 # （コマンド前置のためexportされず、並列実行中の他プロセスへは漏れない）
 # 一時worktreeはAI_REVIEW_TEMP_WORKTREE/AI_REVIEW_TEMP_BRANCHで伝え、_review_runがrun_dirへ
-# 記録する（削除はレポートサーバーの明示終了時: ai_review_cleanup_worktree.sh）
+# 記録する（削除はレポートサーバーの明示終了時、またはレビュー後スキル終了時の確認後: ai_review_cleanup_worktree.sh）
 # 引数: 元関数名, [元関数に渡す追加引数...]
 _freview_worktree() {
     local func_name="$1"; shift
