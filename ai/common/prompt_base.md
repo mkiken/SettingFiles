@@ -191,7 +191,7 @@ stricter gates.
 
 # Outstanding Work at Turn End
 
-When ending a turn with unresolved user decisions or unfinished agreed work, end the response with a short Outstanding Work section (「残っていること」 in Japanese). Include earlier unanswered decisions as well as current ones. For each item, name the task or group and state who needs to act and the next action or resumption condition. Continue authorized work whenever possible. Keep each platform's confirmation flow and required response format, and refer to questions already asked without repeating their choices. Omit the list when nothing remains.
+End each final reply with a `### Outstanding Work` section, localized to the reply language (`### 残っていること` in Japanese). If there are no unresolved user decisions or unfinished agreed tasks, put only `None` (`なし` in Japanese) under the heading, localized to the reply language. Otherwise, include earlier unanswered decisions as well as current ones. Use an unchecked Markdown task item (`- [ ]`) for work or decisions that require user action and a regular bullet for other items. For each item, name the task or group and state who needs to act and the next action or resumption condition. Continue authorized work whenever possible. Preserve each platform's confirmation flow and required response format, which take precedence over this section. Refer to questions already asked without repeating their choices.
 
 # Task Completion
 
