@@ -28,17 +28,9 @@ Focus on code with actual logic: conditionals, calculations, transformations, va
 
 ### Phase 2: Detect Test Framework
 
-Detect the project's test framework and conventions:
-- Test file naming conventions (e.g., `*.test.ts`, `*_test.go`, `test_*.py`)
-- Test directory structure (co-located vs. separate `__tests__/` or `tests/` directory)
-- Assertion style (expect/assert/should)
-- Mock/stub libraries in use
-
-Follow the project's existing conventions exactly.
-
 #### Scan Existing Tests
 
-Find the test file(s) corresponding to the target using the detected naming convention. If they exist, read them and extract:
+Find the test file(s) corresponding to the target (following the project's naming convention). If they exist, read them and extract:
 - All test names (e.g., `it('...')`, `test('...')`, `def test_...`, `func Test...`)
 - describe/suite block names for context
 

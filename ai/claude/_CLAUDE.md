@@ -9,7 +9,7 @@ Plain text questions end the turn and trigger the Stop hook, sending a "finished
 
 `AskUserQuestion` supports 2–4 options per question; design confirmation menus within 4 options and route overflow choices (e.g. "do nothing") through the auto-provided free-form "Other". When a loaded skill requires every executable option to be displayed individually, that requirement wins: use the plain-text fallback above instead of dropping or grouping options.
 
-When a question depends on explanatory context (proposals, trade-offs, anything not self-evident), make it self-contained: put the essential context in the `question` field itself — for design or implementation trade-off choices, each option's mechanism and concrete consequences (why it wins or loses) already in the first dialog, using `preview` for code or flow comparisons — with options' `description`/`preview` as supplements. Response text that precedes a tool call in the same turn may not be displayed to the user, or may not appear adjacent to the dialog — never leave the explanation only in earlier text.
+When a question depends on explanatory context (proposals, trade-offs, anything not self-evident), make it self-contained: put the essential context in the `question` field itself — for design or implementation trade-off choices, each option's mechanism and concrete consequences (why it wins or loses) already in the first dialog, using `preview` for code or flow comparisons — with options' `description`/`preview` as supplements. Text preceding the tool call may not be displayed or may not appear adjacent to the dialog — never leave the explanation only there.
 
 When the decision context exceeds what the `question` field and option previews can legibly carry (multi-step timelines, side-by-side scenario comparisons), write a self-contained HTML figure (inline CSS only) to the scratchpad, `open` it in the browser, and reference it from the `question`. The file is a session temp — the `task-completion` skill's Temp File Cleanup applies.
 
@@ -46,7 +46,7 @@ jq -r 'select(.type=="assistant" and (.isSidechain//false)==false) | .message.mo
   ~/.claude/projects/<project-slug>/<session-id>.jsonl | tail -1
 ```
 
-If the command fails, the stated model is Sonnet or Haiku, or the result starts with `claude-sonnet-` or `claude-haiku-`, proceed straight to implementation — do not block on a detection failure. This is separate from the Plan Review Deep-Dive dialog, which precedes `ExitPlanMode`.
+If the command fails, the stated model is Sonnet or Haiku, or the result starts with `claude-sonnet-` or `claude-haiku-`, proceed straight to implementation.
 
 Otherwise (e.g. `claude-opus-5-5`, `claude-fable-5-1`), ask an `AskUserQuestion` before writing or running anything. Recommend Haiku only when the plan is a simple task needing just a small code change; otherwise (including when unsure) recommend Sonnet. Give the reason in one sentence, put the recommendation first with `(Recommended)`, and offer these three options:
 

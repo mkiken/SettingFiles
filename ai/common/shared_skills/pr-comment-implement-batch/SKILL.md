@@ -62,8 +62,11 @@ mechanism. Skipped items are untouched. Stop if none remain.
 
 ## Choose flow
 
-If every remaining item is a small, local fix with no open design decision,
-recommend Inline; otherwise recommend Subagents. Let the user choose.
+Treat an item as a small, local fix only when its text points to one file location
+(a thread's path:line, or one named file) and requests a concrete edit there
+(rename, wording, guard, assertion, single test addition) with no question,
+alternative, or cross-file change. If every remaining item qualifies, recommend
+Inline; otherwise recommend Subagents. Let the user choose.
 
 - Inline: the main session performs the Analyst brief per item, in order.
 - Subagents: one read-only subagent per item, launched together (Claude: Task

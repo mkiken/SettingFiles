@@ -39,7 +39,7 @@ When declaring shell variables, avoid zsh special parameters such as `status` an
 
 - `-i` aliases (`cp`, `mv`) silently fail non-interactively when overwriting; use `/bin/cp` or `/bin/mv`.
 - `rm` and `/bin/rm` fail permission-denied; always use `trash`. `trash` rejects rm-style flags (`-r`, `-f`, `-rf`); pass targets without flags.
-- `eza` does not accept GNU/BSD `ls` flags: it hard-errors on flags like `-t` (its `--time <FIELD>` expects a named value) instead of behaving like `ls`. When a flag's meaning must match traditional `ls`, use `/bin/ls`.
+- `eza` hard-errors on GNU/BSD `ls` flags (e.g. `-t`: its `--time <FIELD>` expects a named value); use `/bin/ls` when a flag's meaning must match traditional `ls`.
 
 - Prefer `type <name>` to resolve zsh symbols; `typeset -f` misses aliases.
 
@@ -74,7 +74,7 @@ Favor caution over speed; scale the process to the task. Keep trivial changes li
 
 ## Think Before Coding
 
-State assumptions explicitly before implementing. Follow Honest Answers and Clarification for uncertainty; do not guess or continue dependent work before a required answer arrives. Present multiple plausible interpretations rather than silently choosing one. Surface trade-offs and simpler approaches, and push back when warranted.
+State assumptions explicitly before implementing. Follow Honest Answers and Clarification for uncertainty. Present multiple plausible interpretations rather than silently choosing one. Surface trade-offs and simpler approaches, and push back when warranted.
 
 ## Plan Design Completion
 
@@ -191,7 +191,7 @@ stricter gates.
 
 # Outstanding Work at Turn End
 
-End each final reply with a `### Outstanding Work` section, localized to the reply language (`### 残っていること` in Japanese). If there are no unresolved user decisions or unfinished agreed tasks, put only `None` (`なし` in Japanese) under the heading, localized to the reply language. Otherwise, include earlier unanswered decisions as well as current ones. Use an unchecked Markdown task item (`- [ ]`) for work or decisions that require user action and a regular bullet for other items. For each item, name the task or group and state who needs to act and the next action or resumption condition. Continue authorized work whenever possible. Preserve each platform's confirmation flow and required response format, which take precedence over this section. Refer to questions already asked without repeating their choices.
+End each final reply with a `### Outstanding Work` section, localized to the reply language (`### 残っていること` in Japanese). It follows the `task-completion` improvement-check line. If there are no unresolved user decisions or unfinished agreed tasks, put only `None` (`なし` in Japanese) under the heading, localized to the reply language. Otherwise, include earlier unanswered decisions as well as current ones. Use an unchecked Markdown task item (`- [ ]`) for work or decisions that require user action and a regular bullet for other items. For each item, name the task or group and state who needs to act and the next action or resumption condition. Continue authorized work whenever possible. Preserve each platform's confirmation flow and required response format, which take precedence over this section. Refer to questions already asked without repeating their choices.
 
 # Task Completion
 

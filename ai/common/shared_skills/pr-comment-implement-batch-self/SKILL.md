@@ -20,7 +20,7 @@ section "Repair findings". Follow the batch skill's "Establish the target",
 
 1. Establish the target and collect items as the batch skill does.
 2. Do not ask for the flow. Use the batch skill's "Choose flow" recommendation
-   (Inline when every thread is a small local fix, else Subagents).
+   (Inline when every thread is a small, local fix as defined there, else Subagents).
 3. Analyze every thread first with the Analyst brief and classify it:
    - `auto`: disposition `implement` AND all of pr-self-review's automatic-repair
      conditions hold: proven by explicit repository rules or existing contracts,

@@ -13,7 +13,6 @@ Compare implementation changes with relevant tests, looking for missing coverage
 Before reporting gaps, look for the target repository's own testing conventions (e.g. test rules under `.claude/rules/`, CONTRIBUTING, or test guides in docs) and read what you find; do not report a case such a convention explicitly declares unnecessary (e.g. error early-return propagation tests).
 
 Rules:
-- Read both implementation and tests when judging coverage.
 - Changed/new code is primary. Report missing or weak tests for unchanged code only when the untested path creates critical security breach, data corruption/loss, service outage, or compliance risk; prefix `[既存コード]` and name the category.
 - Assume the change is broken somewhere and actively hunt for inputs, paths, or states that make it fail within your dimension. This raises search effort, not the reporting bar: if you cannot break it, report no finding — never invent findings to fill a quota.
 - Stay read-only; do not edit, format, or patch files.

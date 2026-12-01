@@ -40,7 +40,7 @@ Perform the selected git action, then continue to PR Findings Handoff.
 
 ## PR Findings Handoff
 
-Run when this session verified or investigated a specific GitHub PR and produced results worth sharing, even if the Post-Implementation Workflow was skipped, and even if a PR skill already asked about posting or editing. Skip when no PR is identified, there are no results, or the results are a review (any review skill or ad-hoc review), with or without findings.
+Run when this session verified or investigated a specific GitHub PR and produced at least one concrete result about it — a command or test executed against the PR's code with its outcome, or an investigation conclusion backed by cited evidence (file:line, log, API output), even if the Post-Implementation Workflow was skipped, and even if a PR skill already asked about posting or editing. Skip when no PR is identified, there are no results, or the results are a review (any review skill or ad-hoc review), with or without findings.
 
 1. Determine ownership: compare `gh pr view <PR> --repo <owner/repo> --json author --jq .author.login` with `gh api user --jq .login`. If either value is unavailable, ask the user once whether it is their own PR.
 2. Draft the findings: conclusion, steps or commands run, results, and unverified items. Exclude secrets and real private data.
@@ -67,7 +67,7 @@ For one-off preferences (user taste, not a defect), keep an internal note instea
 
 ### When not to propose
 
-- Not mid-task; wait for task completion, user pause, or explicit "anything else?".
+- Not mid-task; propose only at the Completion-Time Check or when the user explicitly asks (e.g. "anything else?").
 - Not at conversation start.
 - Not for `ai/common/characters/`.
 - Not for broader automatic activation surfaces unless the user explicitly asks.
@@ -76,7 +76,7 @@ For one-off preferences (user taste, not a defect), keep an internal note instea
 
 ### Completion-Time Check
 
-After implementation, fix, configuration, review, or investigation-delivery tasks, check the whole session against every "When to propose" criterion and collect all qualifying candidates, not only the first. Run this after Temp File Cleanup and the Post-Implementation Workflow git action; place it last in the final response, after deliverables.
+After implementation, fix, configuration, review, or investigation-delivery tasks, check the whole session against every "When to propose" criterion and collect all qualifying candidates, not only the first. Run this after Temp File Cleanup and the Post-Implementation Workflow git action; place it after deliverables and the Git Action Summary, immediately before the Outstanding Work section.
 
 - Any candidate qualifies (including a `### 自己改善引き継ぎ` record carried in an executed plan): load the `prompt-self-improvement` skill and follow its "Opportunistic Improvement Proposals" section for presentation, ordering, and per-proposal approval.
 - None qualify: include exactly `自己改善チェック: 該当なし` once, do not load the skill, and do not raise a confirmation question.

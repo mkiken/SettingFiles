@@ -48,7 +48,7 @@ At worktree completion, include committed changes since its creation with `pytho
 
 When a run reveals failing tests unrelated to the current task, do not fix them mid-task. Finish all planned work first, then report the failing tests and ask the user whether to fix them as a follow-up; do not start that fix before they answer. This is an exception to the rule above, and it applies only to failures not caused by this task's changes.
 
-Claude Code mod sources (`ai/claude/mods/<mod>/hooks/*.ts[x]`) have no mapped tests: `--paths` on them prints "No mapped tests", and the Python test under `tests/ai/claude/` only checks the folder structure. Run the mod's own tests with `claude plugin test ai/claude/mods/<mod>` in addition. Give mod colors as hex, not names: color names rendered visibly more vivid than the Ghostty theme palette.
+Claude Code mod sources (`ai/claude/mods/<mod>/hooks/*.ts[x]`) have no mapped tests: `--paths` on them prints "No mapped tests", and the Python test under `tests/ai/claude/` only checks the folder structure. Run the mod's own tests with `claude plugin test ai/claude/mods/<mod>` in addition.
 
 Moving or renaming a file needs more than grepping its old path: that finds only references written as one literal string. Also search for the path assembled from parts (a parent directory plus a filename variable, e.g. `REPO_ROOT / "shell/tmux" / name`) and for code resolving siblings relative to itself (`dirname "$0"`, `__file__`, `Path(__file__).parent`) — a file moved away from its neighbours leaves no literal to find. Path-selected tests may miss broken references after a move.
 
