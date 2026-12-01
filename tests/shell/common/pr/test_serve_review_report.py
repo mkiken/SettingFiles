@@ -223,14 +223,24 @@ class ExplicitEndCleanupTest(unittest.TestCase):
             message = mod.cleanup_temp_worktree(self.run_dir)
         self.assertEqual(message, f"cleanup:{self.run_dir}")
 
-    def test_ctrl_c_runs_cleanup_and_logs_result(self):
+    def test_ctrl_c_confirms_cleanup(self):
+        (self.run_dir / "temp_worktree").write_text("/x\nbranch\n", encoding="utf-8")
+        for answer in ("n", "", EOFError(), KeyboardInterrupt(), "y"):
+            with self.subTest(answer=answer), \
+                    mock.patch.object(mod.ReviewServer, "serve_forever", side_effect=KeyboardInterrupt), \
+                    mock.patch("builtins.input", side_effect=answer if isinstance(answer, BaseException) else None, return_value=answer), \
+                    mock.patch.object(mod, "cleanup_temp_worktree", return_value="削除しました") as cleanup:
+                mod.serve(self.run_dir, idle_timeout=60)
+                self.assertEqual(cleanup.call_count, int(answer == "y"))
+        self.assertIn("削除しました", (self.run_dir / "worktree_cleanup.log").read_text(encoding="utf-8"))
+
+    def test_ctrl_c_without_marker_does_not_prompt(self):
         with mock.patch.object(mod.ReviewServer, "serve_forever", side_effect=KeyboardInterrupt), \
-                mock.patch.object(mod, "cleanup_temp_worktree", return_value="一時worktreeを削除しました") as cleanup:
+                mock.patch("builtins.input") as prompt, \
+                mock.patch.object(mod, "cleanup_temp_worktree") as cleanup:
             mod.serve(self.run_dir, idle_timeout=60)
-        cleanup.assert_called_once_with(self.run_dir.resolve())
-        log = (self.run_dir / "worktree_cleanup.log").read_text(encoding="utf-8")
-        self.assertIn("一時worktreeを削除しました", log)
-        self.assertFalse((self.run_dir / ".server.json").exists())
+        prompt.assert_not_called()
+        cleanup.assert_not_called()
 
     def test_idle_shutdown_never_runs_cleanup(self):
         # アイドル停止は「ユーザーが明示的に終了した」ではないため、worktreeを削除してはならない

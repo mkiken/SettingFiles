@@ -300,7 +300,16 @@ def serve(run_dir, idle_timeout=43200, open_browser=False, profile_name=None, po
     except KeyboardInterrupt:
         # 前面実行中のサーバーへのCtrl-Cも明示終了とみなす。タブはexecで即閉じるため
         # 結果はログファイルにも残す
-        message = cleanup_temp_worktree(run_dir)
+        marker = run_dir / "temp_worktree"
+        message = ""
+        if marker.is_file():
+            try:
+                target = marker.read_text(encoding="utf-8").splitlines()[0]
+                answer = input(f"一時worktree {target} を削除しますか？ [y/N] ")
+                if answer.strip().lower() in ("y", "yes"):
+                    message = cleanup_temp_worktree(run_dir)
+            except (EOFError, KeyboardInterrupt, OSError, UnicodeError, IndexError):
+                print("\n一時worktreeを残します。", flush=True)
         if message:
             print(message, flush=True)
             with open(run_dir / "worktree_cleanup.log", "a", encoding="utf-8") as log:
