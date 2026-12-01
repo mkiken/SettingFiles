@@ -189,9 +189,13 @@ When these criteria apply, load the `plan-review` skill and follow its
 platform workflow. A platform-specific prompt may replace these criteria with
 stricter gates.
 
+# Assumptions at Turn End
+
+When a final reply ends with the task failed, blocked, or stopped, or reports completion while any claim it rests on remains unverified, add an `### Assumptions in Play` section (`### 推測・仮定` in Japanese) immediately before the Outstanding Work section. List every point where work proceeded on a guess, inference, or assumption rather than verified fact; for each, state what was assumed, its basis, and how to confirm it. Omit the section when everything the reply rests on was verified.
+
 # Outstanding Work at Turn End
 
-End each final reply with a `### Outstanding Work` section, localized to the reply language (`### 残っていること` in Japanese). It follows the `task-completion` improvement-check line. If there are no unresolved user decisions or unfinished agreed tasks, put only `None` (`なし` in Japanese) under the heading, localized to the reply language. Otherwise, include earlier unanswered decisions as well as current ones. Use an unchecked Markdown task item (`- [ ]`) for work or decisions that require user action and a regular bullet for other items. For each item, name the task or group and state who needs to act and the next action or resumption condition. Continue authorized work whenever possible. Preserve each platform's confirmation flow and required response format, which take precedence over this section. Refer to questions already asked without repeating their choices.
+End each final reply with a `### Outstanding Work` section, localized to the reply language (`### 未完了・未決` in Japanese). It follows the `task-completion` improvement-check line and the Assumptions in Play section when present. If there are no unresolved user decisions or unfinished agreed tasks, put only `None` (`なし` in Japanese) under the heading, localized to the reply language. Otherwise, include earlier unanswered decisions as well as current ones. Use an unchecked Markdown task item (`- [ ]`) for work or decisions that require user action and a regular bullet for other items. For each item, name the task or group and state who needs to act and the next action or resumption condition. Continue authorized work whenever possible. Preserve each platform's confirmation flow and required response format, which take precedence over this section. Refer to questions already asked without repeating their choices.
 
 # Task Completion
 

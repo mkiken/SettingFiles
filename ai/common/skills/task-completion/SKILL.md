@@ -76,7 +76,7 @@ For one-off preferences (user taste, not a defect), keep an internal note instea
 
 ### Completion-Time Check
 
-After implementation, fix, configuration, review, or investigation-delivery tasks, check the whole session against every "When to propose" criterion and collect all qualifying candidates, not only the first. Run this after Temp File Cleanup and the Post-Implementation Workflow git action; place it after deliverables and the Git Action Summary, immediately before the Outstanding Work section.
+After implementation, fix, configuration, review, or investigation-delivery tasks, check the whole session against every "When to propose" criterion and collect all qualifying candidates, not only the first. Run this after Temp File Cleanup and the Post-Implementation Workflow git action; place it after deliverables and the Git Action Summary, immediately before the Assumptions in Play section when present, otherwise the Outstanding Work section.
 
 - Any candidate qualifies (including a `### 自己改善引き継ぎ` record carried in an executed plan): load the `prompt-self-improvement` skill and follow its "Opportunistic Improvement Proposals" section for presentation, ordering, and per-proposal approval.
 - None qualify: include exactly `自己改善チェック: 該当なし` once, do not load the skill, and do not raise a confirmation question.
