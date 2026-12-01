@@ -21,3 +21,5 @@ When removing or replacing a tool whose configuration was installed outside this
 ## Running External Installers
 
 Before running an external installer (e.g. `herdr integration install`, `npx skills add`) in a disposable target, identify and baseline its known shared or global state roots; a temporary destination alone does not prove isolation. Compare those roots afterward and clean up only artifacts attributable to the run.
+
+External skills installed for Codex through `npx skills add --agent codex --global` are managed separately in `~/.agents/skills/`, not `~/.codex/skills/`. Verify that destination after installation and update only the intended skill with `npx skills update <skill> --global --yes`.

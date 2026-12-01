@@ -9,7 +9,7 @@ Read the reference that matches what you are touching.
 
 - **Prompt composition, shared-core skills, generated subagents** — `_CLAUDE.md` / `_GEMINI.md` /
   `_AGENTS.md` composition, the per-skill core-file table, and the four generated subagent
-  families (pr-review-subagents, config-audit, review-fix, audit-fix):
+  families (pr-review-subagents, config-audit, review-fix, audit-fix) and how agents are installed live:
   `.claude/skills/ai-prompt-generation/references/generation.md`
   (`.agents/skills/ai-prompt-generation/references/generation.md`)
 - **Regeneration commands** — the source-to-command table for regenerating committed outputs

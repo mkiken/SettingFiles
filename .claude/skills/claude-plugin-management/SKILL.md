@@ -1,6 +1,6 @@
 ---
 name: claude-plugin-management
-description: Use when adding, updating, or removing a Claude Code plugin in this repository — mac/scripts/ai/claude.sh setup functions, ai/claude/settings.json enabledPlugins/extraKnownMarketplaces, or the mac/initialization/ai/claude.sh and mac/updates/claude.sh call sites and their tests.
+description: Use when adding, updating, or removing a Claude Code plugin in this repository — mac/scripts/ai/claude.sh setup functions, ai/claude/settings.json enabledPlugins/extraKnownMarketplaces, the mac/initialization/ai/claude.sh and mac/updates/claude.sh call sites and their tests, or a Claude Code mod under ai/claude/mods/.
 ---
 
 # Claude Plugin Management
@@ -46,3 +46,9 @@ Reference implementation: `setup_claude_superpowers` in `mac/scripts/ai/claude.s
 3. Verify with `claude plugin list --json | jq '.[] | select(.id|test("<plugin>"))'` (expect empty) and `grep -c <plugin> ~/.claude/settings.json` (expect 0 or no match).
 
 A leftover `.orphaned_at`-marked directory under `~/.claude/plugins/cache/<marketplace>/` after uninstall is Claude Code's own GC bookkeeping, not a stray artifact of this repo's tooling — leave it for Claude Code to reap rather than deleting it by hand.
+
+## Claude Code mods
+
+Claude Code mods (hooks-module plugins, e.g. `ai/claude/mods/slash-anywhere/`) are loaded in place through `env.CLAUDE_CODE_PLUGIN_DIRS` in `ai/claude/settings.json`, `~`-prefixed paths joined with `:` (currently `slash-anywhere` and `rich-output`) merged by `smart_merge_json`. The merge never propagates deletions, so removing a mod also means deleting the key from the live `~/.claude/settings.json`. Loading a mod makes the engine write `tsconfig.json` and `.claude-plugin/types/` into its folder; both are gitignored, never commit them.
+
+Claude Code mod sources (`ai/claude/mods/<mod>/hooks/*.ts[x]`) have no mapped tests: `--paths` on them prints "No mapped tests", and the Python test under `tests/ai/claude/` only checks the folder structure. Run the mod's own tests with `claude plugin test ai/claude/mods/<mod>` in addition.

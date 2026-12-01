@@ -56,7 +56,6 @@ class ContextModeSetupTest(unittest.TestCase):
                 "setup_claude_superpowers",
 
                 "setup_claude_dig",
-                "setup_claude_example_skills",
                 "setup_claude_ponytail",
                 "setup_claude_cache_tools",
             ),
@@ -88,7 +87,6 @@ class ContextModeSetupTest(unittest.TestCase):
                     "setup_claude_rtk",
                     "setup_claude_genshijin",
                     "setup_claude_dig",
-                    "setup_claude_example_skills",
 
                     "setup_claude_ponytail",
                     "setup_claude_cache_tools",
@@ -101,7 +99,6 @@ class ContextModeSetupTest(unittest.TestCase):
                     "setup_claude_rtk",
                     "setup_claude_genshijin",
                     "setup_claude_dig",
-                    "setup_claude_example_skills",
 
                     "setup_claude_ponytail",
                     "setup_claude_cache_tools",
@@ -281,10 +278,11 @@ class ContextModeSetupTest(unittest.TestCase):
             },
         )
 
-    def test_claude_settings_register_example_skills_plugin(self):
+    def test_claude_settings_disable_example_skills_plugin(self):
         settings = json.loads(read_text("ai/claude/settings.json"))
 
-        self.assertTrue(settings["enabledPlugins"]["example-skills@anthropic-agent-skills"])
+        # 利用実績がほぼ無く skill 一覧を常時圧迫するため無効化する。merge は削除を伝播しないので false で残す。
+        self.assertFalse(settings["enabledPlugins"]["example-skills@anthropic-agent-skills"])
         self.assertEqual(
             settings["extraKnownMarketplaces"]["anthropic-agent-skills"],
             {
@@ -386,17 +384,11 @@ class ContextModeSetupTest(unittest.TestCase):
             "/usr/bin/grep -Fq \"[plugins.'ponytail@ponytail']\"", codex
         )
 
-    def test_claude_example_skills_setup_uses_marketplace_name_not_repo_name(self):
-        script = read_text("mac/scripts/ai/claude.sh")
-
-        self.assertIn("function setup_claude_example_skills()", script)
-        self.assertIn("claude plugin marketplace add anthropics/skills", script)
-        self.assertIn("claude plugin marketplace update anthropic-agent-skills", script)
-        self.assertIn("example-skills@anthropic-agent-skills", script)
-        # marketplace名(anthropic-agent-skills)とrepo名(anthropics/skills)が不一致であるため、
-        # repo名をplugin ID/marketplace参照に誤用していないことを確認する
-        self.assertNotIn("example-skills@anthropics/skills", script)
-        self.assertNotIn("claude plugin marketplace update anthropics/skills", script)
+    def test_claude_example_skills_has_no_setup_function(self):
+        # setup 関数が残ると mac/update のたびに plugin enable され、settings の false が覆る。
+        for path in ("mac/scripts/ai/claude.sh", "mac/updates/claude.sh", "mac/initialization/ai/claude.sh"):
+            with self.subTest(path=path):
+                self.assertNotIn("setup_claude_example_skills", read_text(path))
 
     def test_claude_dig_setup_uses_marketplace_name_not_repo_name(self):
         script = read_text("mac/scripts/ai/claude.sh")

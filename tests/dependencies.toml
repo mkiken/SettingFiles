@@ -735,8 +735,13 @@
   "tests/mac/scripts/ai/test_codex_sh__hooks_json_setup.py",
 ]
 
+"mac/initialization/ai/claude.sh" = [
+  "tests/mac/test_update__context_mode_setup.py",
+]
+
 "mac/updates/claude.sh" = [
   "tests/mac/scripts/test_common_sh__herdr_skill_sync.py",
+  "tests/mac/test_update__context_mode_setup.py",
 ]
 
 "mac/initialization/NOTES.md" = [
@@ -887,6 +892,9 @@
 "tests/ai/common/shared_skills/pr_comment_implement_batch_self/__init__.py" = ["tests/test_run_tests.py"]
 
 [untested]
+".claude/skills/ai-prompt-generation/SKILL.md" = "Routing guidance for agents has no executable behavioral test."
+".claude/skills/claude-plugin-management/SKILL.md" = "Plugin management guidance for agents has no executable behavioral test."
+".claude/skills/external-tools/SKILL.md" = "External tool guidance for agents has no executable behavioral test."
 ".claude/skills/repo-tests/SKILL.md" = "Test authoring guidance has no executable behavioral test."
 "ai/claude/agents/Explore.md" = "Subagent model and prompt are verified by launching Explore and checking the transcript's message.model."
 "gitfiles/lazygit/config.yml" = "Lazygit UI layout is verified by launching lazygit with this configuration."

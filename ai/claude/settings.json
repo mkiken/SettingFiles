@@ -11,7 +11,7 @@
   "enabledPlugins": {
     "cache-tools@claude-code-cache-tools": true,
     "dig@kuu-marketplace": true,
-    "example-skills@anthropic-agent-skills": true,
+    "example-skills@anthropic-agent-skills": false,
     "genshijin@genshijin": true,
     "ponytail@ponytail": true,
     "superpowers@claude-plugins-official": true,
