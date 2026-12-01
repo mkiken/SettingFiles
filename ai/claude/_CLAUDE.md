@@ -48,7 +48,7 @@ jq -r 'select(.type=="assistant" and (.isSidechain//false)==false) | .message.mo
 
 If the command fails, the stated model is Sonnet or Haiku, or the result starts with `claude-sonnet-` or `claude-haiku-`, proceed straight to implementation.
 
-Otherwise (e.g. `claude-opus-5-5`, `claude-fable-5-1`), ask an `AskUserQuestion` before writing or running anything. Recommend Haiku only when the plan is a simple task needing just a small code change; otherwise (including when unsure) recommend Sonnet. Give the reason in one sentence, put the recommendation first with `(Recommended)`, and offer these three options:
+Otherwise (e.g. `claude-opus-*`, `claude-fable-*`), ask an `AskUserQuestion` before writing or running anything. Recommend Haiku only when the plan is a simple task needing just a small code change; otherwise (including when unsure) recommend Sonnet. Give the reason in one sentence, put the recommendation first with `(Recommended)`, and offer these three options:
 
 - Delegate implementation to the Agent tool with `model: "haiku"`, passing the full plan content in the prompt.
 - Delegate implementation to the Agent tool with `model: "sonnet"`, passing the full plan content in the prompt.
