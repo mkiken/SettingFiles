@@ -1,9 +1,9 @@
 ---
 name: audit-fix
 description: >
-  Apply the config-audit items decided 適用する: diffs mechanically, null-diff
-  rewrites through design and implementation subagents. Accepts a platform key
-  and an optional run directory; defaults to the newest Codex audit run.
+  Apply the config-audit items decided 適用する. Apply all-diff groups mechanically
+  and route groups containing a null diff to design and implementation subagents.
+  Accepts a platform key and optional run directory; defaults to the newest Codex audit run.
 ---
 
 Parse the arguments after the skill name: a token containing `/` is <RUN_DIR>; `claude`, `codex`, or `gemini` is <PLATFORM> (default `codex`). If <RUN_DIR> is absent, run `bash ~/.config/ai-pr/bin/ai_audit_run_dir.sh --latest <PLATFORM>` — it prints the newest run directory and never creates one.

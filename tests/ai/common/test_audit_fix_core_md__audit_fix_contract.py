@@ -150,11 +150,15 @@ class AuditFixContractTest(unittest.TestCase):
         self.assertIn("`agents.max_depth = 2`", codex_head)
         self.assertIn("considerers, designers, and implementers must not spawn further agents", codex_head)
 
-    def test_gemini_adapter_declares_its_edit_and_confirmation_primitives(self):
+    def test_gemini_adapter_uses_the_always_on_confirmation_rule(self):
         gemini_command = GEMINI_COMMAND_PATH.read_text(encoding="utf-8")
-        for token in ("replace", "write_file", "ask_user", "audit-fix-designer", "audit-fix-considerer"):
+        for token in ("replace", "write_file", "audit-fix-designer", "audit-fix-considerer"):
             with self.subTest(token=token):
                 self.assertIn(token, gemini_command)
+
+        gemini_entry = (REPO_ROOT / "ai/gemini/_GEMINI.md").read_text(encoding="utf-8")
+        confirmation = gemini_entry.split("# User Confirmation\n", 1)[1].split("\n# ", 1)[0]
+        self.assertIn("always use the `ask_user` tool", confirmation)
 
     def test_claude_runtime_and_generated_codex_skill_receive_the_core(self):
         claude_skill = CLAUDE_SKILL_PATH.read_text(encoding="utf-8")
