@@ -880,6 +880,7 @@
 
 [untested]
 ".claude/skills/repo-tests/SKILL.md" = "Test authoring guidance has no executable behavioral test."
+"ai/claude/agents/Explore.md" = "Subagent model and prompt are verified by launching Explore and checking the transcript's message.model."
 "gitfiles/lazygit/config.yml" = "Lazygit UI layout is verified by launching lazygit with this configuration."
 "vimfiles/nvim/lua/plugins/gitsigns.lua" = "Neovim plugin spec is verified by launching headless nvim and checking for startup errors."
 "vimfiles/nvim/lua/plugins/nvim-hlslens.lua" = "Neovim plugin spec is verified by launching headless nvim and checking for startup errors."
