@@ -157,6 +157,14 @@
   "tests/ai/common/test_audit_fix_core_md__audit_fix_contract.py",
 ]
 
+"ai/claude/agents/audit-fix-designer.md" = [
+  "tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py",
+]
+
+"ai/gemini/agents/audit-fix-designer.md" = [
+  "tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py",
+]
+
 "ai/claude/skills/audit-fix/SKILL.md" = [
   "tests/ai/common/test_audit_fix_core_md__audit_fix_contract.py",
 ]

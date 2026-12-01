@@ -50,9 +50,9 @@ Route each selected item on its `diff`:
 - `null` (config-audit builds diffs only for deletions, ambiguity rewrites, and shortenings, so these
   are the conflict resolutions) → **Design Track**
 
-An item belongs to exactly one track, with one exception: when a `depends_on` closure spans both
-tracks, the whole closure goes to the Design Track. Applying one half mechanically while the other
-half is still being designed re-introduces the very problem the pair was recorded for.
+Send an entire mixed `depends_on` closure to the Design Track. For any mixed group, pass all
+selected item ids so the designer can read each non-null diff from `audit.json` and include
+its exact edits in the same design as the null-diff rewrites.
 
 ## Grouping
 

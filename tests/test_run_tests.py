@@ -147,6 +147,8 @@ class RunTestsTest(unittest.TestCase):
             ('ai/common/prompt_base.md', 'tests/ai/common/skills/plan_review/test_skill_md__progressive_disclosure.py'),
             ('ai/common/prompt_base.md', 'tests/mac/scripts/test_common_sh__codex_agents_sync.py'),
             ('ai/claude/agents/audit-fix-considerer.md', 'tests/ai/common/test_audit_fix_core_md__audit_fix_contract.py'),
+            ('ai/claude/agents/audit-fix-designer.md', 'tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py'),
+            ('ai/gemini/agents/audit-fix-designer.md', 'tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py'),
             ('ai/claude/skills/audit-fix/SKILL.md', 'tests/ai/common/test_audit_fix_core_md__audit_fix_contract.py'),
             ('ai/codex/skills/audit-fix/SKILL.md', 'tests/ai/common/test_audit_fix_core_md__audit_fix_contract.py'),
             ('ai/codex/skills/audit-fix/skill_head.md', 'tests/ai/common/test_audit_fix_core_md__audit_fix_contract.py'),

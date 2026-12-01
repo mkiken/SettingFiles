@@ -25,11 +25,9 @@ class PrReviewTomlFailsafeMarkerTest(unittest.TestCase):
         # {{args}} 置換の枠組み自体は変えていないことの確認
         self.assertIn("{{args}}", self.pr_review)
 
-    def test_keeps_output_file_write_instruction(self):
-        # コミット48f99ec7「所見ゼロでも必ず書き出す」の延長線 — 第3層の側面防御は
-        # この指示が残っている前提で成立する
+    def test_delegates_output_to_the_shared_rules(self):
         self.assertIn(
-            "you MUST write the exact review markdown output to that path",
+            "Follow the shared Result File Output rules for the destination, authorization, and saved markdown.",
             self.pr_review,
         )
 

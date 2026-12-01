@@ -30,7 +30,7 @@ When one tool call produces files for later calls, use host-visible storage and 
 
 # User Confirmation
 
-For every required user confirmation or decision (approval, clarification with choices, cleanup, commit, or PR workflow), use a choice UI whenever a callable, permitted tool can present all options in one question. Do not replace a usable choice UI with a prose question. This governs presentation, not when confirmation is required; do not reconfirm already-authorized work.
+For every required user confirmation or decision (approval, clarification with choices, cleanup, commit, or PR workflow), use a choice UI whenever a callable, permitted tool can present all options in one question. This governs presentation, not when confirmation is required; do not reconfirm already-authorized work.
 
 Prefer `request_user_input`; do not automatically switch to `request_user_input_async`. Follow the active runtime's mode and purpose restrictions; never override its permission restrictions.
 

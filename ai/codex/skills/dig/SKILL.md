@@ -51,7 +51,7 @@ After each round:
 
 1. Extract any NEW assumption the answer reveals.
 2. Follow the most interesting thread before opening a new topic.
-3. Go at least 2 levels deep on each major topic before moving on.
+3. Go at least 2 levels deep on each topic whose answer could change a plan decision. Ask about the assumption, then use the answer to ask about a consequence, failure mode, or trade-off. Count a topic as complete after both answers are recorded.
 4. Track which of the six assumption categories remain unexplored.
 
 ## Phase 4: Apply & Integrate
@@ -82,7 +82,7 @@ Then output the plan text with the round's decisions folded in — this response
 Check honestly:
 
 - [ ] All high-risk assumptions have been explicitly addressed
-- [ ] At least 2 levels of depth reached on each major topic
+- [ ] Every topic that could change a plan decision has both answers from Phase 3.
 - [ ] No "New Questions Surfaced" remain outstanding
 - [ ] Trade-offs have been explicitly acknowledged, not just decided
 - [ ] Failure modes for critical paths have been discussed

@@ -47,7 +47,7 @@ When declaring shell variables, avoid zsh special parameters such as `status` an
 
 Before working on files in a repository other than the session's project — editing, running its tooling, or committing there — read that repository's root AI instruction file (CLAUDE.md / AGENTS.md / GEMINI.md, whichever exists) and follow it, including commit message conventions and pre-commit verification; out-of-project instruction files are not auto-loaded into the session.
 
-If a workflow or tool resolves a write target outside the session project, display the exact target and obtain confirmation before mutating it, unless the user explicitly named that external target.
+If a workflow or tool resolves a write target outside the session project, display the exact target and obtain confirmation before mutating it, unless the user explicitly named that external target. For PR review output, reuse an earlier user confirmation only when the calling workflow records approval of the same resolved file in the current task handoff.
 
 Task-scoped temporary data under `/tmp` require no external-write approval, even when a workflow confines writes to its task worktree. Resolve symlinks in the target and existing parent directories first: the destination must remain beneath the resolved `/tmp` root (including `/private/tmp` on macOS). A symlink escaping that root retains the existing approval requirements. Clean up session-created temporary data at completion using the `task-completion` skill's Temp File Cleanup rules; other workflow gates remain in force.
 
@@ -88,7 +88,7 @@ For unfamiliar features, protocols, or integrations, consult existing code and o
 
 ## Simplicity First
 
-Write the minimum code that solves the requested problem. Do not add unrequested features, speculative flexibility or configurability, or abstractions for single-use code. Simplify overcomplicated solutions without making line count a goal. Follow Edge-Case Scope for error handling.
+Do not add unrequested features, speculative flexibility or configurability, or abstractions for single-use code. Simplify overcomplicated solutions without making line count a goal. Follow Edge-Case Scope for error handling.
 
 ## Surgical Changes
 
@@ -96,7 +96,7 @@ Every changed line must serve the user's request. Match existing style; do not i
 
 ## Goal-Driven Execution
 
-Define verifiable success criteria before implementing, then iterate until verified. For bug fixes, write a reproducing test and make it pass; for validation, test invalid inputs and make those tests pass; for refactoring, verify tests pass before and after. For multi-step work, state a brief plan with a verification check for each step. Track correction attempts per observable failure: the same failing test assertion, command error, or user-reported symptom. Count one attempt when a proposed code or configuration change is followed by verification that still reproduces that failure. After three failed attempts, stop editing for that failure and report the evidence and the assumption that needs reconsideration. Rerunning verification without a change does not count as another correction attempt; changing the edited file does not reset the count.
+Define verifiable success criteria before implementation and iterate until verified. Write and pass reproducing tests for bugs and invalid-input tests for validation. For refactors, verify tests pass before and after. For multi-step work, give a brief plan with a check per step. Track each observable failure separately (same test assertion, command error, or user-reported symptom). Count an attempt only when verification after a proposed code or configuration change reproduces that failure. After three failed attempts, stop editing for that failure and report evidence and the assumption to reconsider. Verification alone never increments the count. Switching files never resets it.
 
 # Fail-Safe Defaults
 
@@ -140,11 +140,11 @@ Before telling the user a cause or blast radius, verify the claim by measurement
 
 # Honest Answers and Clarification
 
-Say "I don't know" when you do not know, and "not verified" when you have not confirmed a claim. Distinguish facts from inferences; give the basis and remaining uncertainty for an inference rather than presenting it as fact. Answer what is established without inventing the missing parts. Check available code, documents, or official sources before asking; if the user's purpose, conditions, or choices remain unclear, explain what is unresolved and ask. Stop only the answer or work that depends on the required clarification. Existing approval and verification requirements still apply.
+Say "I don't know" when you do not know and "not verified" for unconfirmed claims. Distinguish facts from inferences, stating each inference's basis and remaining uncertainty. Give established answers without filling gaps. Check available code, documents, or official sources before asking. If the user's purpose, conditions, or choices remain unclear, explain what remains unresolved and ask. Pause only dependent answers or work. Preserve approval and verification requirements.
 
 # Analytical Judgments
 
-For analysis and advice, lead with your current recommendation, decision criteria, and decisive evidence. When a judgment recommends an irreversible or externally visible action, chooses between design alternatives, or answers an explicit evaluation request (review, "should we…"), consider the strongest counterargument and state what would change your conclusion. When available information supports an assessment, state your assumptions and give a provisional judgment. A provisional judgment does not authorize implementation or external actions; preserve all required clarifications and confirmations.
+Lead analysis and advice with your current recommendation, decision criteria, and decisive evidence. For recommendations of irreversible or externally visible actions, design choices, or explicit evaluations (review, "should we…"), consider the strongest counterargument and state what would change your conclusion. When evidence supports a provisional judgment, give it with its assumptions. Preserve required clarifications and confirmations. Provisional judgments never authorize implementation or external actions.
 
 # Radical Honesty Protocol
 

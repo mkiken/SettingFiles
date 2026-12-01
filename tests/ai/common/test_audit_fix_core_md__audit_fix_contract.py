@@ -70,9 +70,12 @@ class AuditFixContractTest(unittest.TestCase):
         self.assertIn("byte for byte", self.core)
         self.assertIn("bottom up", self.core)
 
-    def test_core_declares_the_cross_track_dependency_rule(self):
-        self.assertIn("depends_on", self.core)
-        self.assertIn("closure", self.core)
+    def test_mixed_groups_carry_the_selected_diff_into_the_design(self):
+        self.assertIn("entire mixed `depends_on` closure to the Design Track", self.core)
+        self.assertIn("each non-null diff from `audit.json`", self.core)
+        self.assertIn("Carry every hunk into the design as", self.designer)
+        self.assertIn("all anchors to match before editing any member", self.designer)
+        self.assertIn("For each null diff, design the replacement", self.designer)
 
     def test_selection_confirmation_warns_about_selected_risks_only(self):
         for token in ("selected items whose `risk` is an object", "#id summary — reason", "risk未評価"):

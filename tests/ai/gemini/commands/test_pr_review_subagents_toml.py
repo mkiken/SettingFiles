@@ -25,9 +25,9 @@ class PrReviewSubagentsTomlFailsafeMarkerTest(unittest.TestCase):
     def test_still_uses_args_placeholder(self):
         self.assertIn("{{args}}", self.pr_review_subagents)
 
-    def test_keeps_output_file_write_instruction(self):
+    def test_delegates_output_to_the_shared_rules(self):
         self.assertIn(
-            "you MUST write the exact review markdown output to that path",
+            "Follow the shared Result File Output rules for the destination, authorization, and saved markdown.",
             self.pr_review_subagents,
         )
 

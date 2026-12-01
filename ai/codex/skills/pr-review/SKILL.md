@@ -138,7 +138,7 @@ If a temp file does end up in the repository, delete it with `trash` (never `rm`
 
 Run `printenv AI_REVIEW_OUTPUT_FILE` through the host shell, never through an MCP tool or another sandboxed executor that may not inherit the session environment. If the variable is unset or empty, skip this section entirely.
 
-A non-empty value is explicit, workflow-provided authorization to write to that exact path. Do not ask for confirmation, including when the path is outside the session project. After presenting the final review output, create the parent directory (`mkdir -p`) and write the exact same markdown — from the first line of the review output to the last, with no extra commentary — to that path. Write the file even when the result is `対応が必要な指摘はありません。`.
+Resolve the destination, including symlinks in existing parent directories, and apply the Cross-Repository Work rules before creating its parent or writing the file. The environment value alone does not establish user approval. Reuse the exact path named by the user or prior approval of the same resolved file recorded in the current task handoff. If external-write confirmation is required, show the resolved path and wait for the user's answer. After presenting the final review output, create the parent directory (`mkdir -p`) and write the exact same markdown — from the first line of the review output to the last, with no extra commentary — to that path. Write the file even when the result is `対応が必要な指摘はありません。`.
 
 ### Repository Review Guide
 

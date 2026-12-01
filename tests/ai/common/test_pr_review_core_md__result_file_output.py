@@ -10,16 +10,15 @@ class PrReviewCoreResultFileOutputTest(unittest.TestCase):
     def setUp(self):
         self.core = PR_REVIEW_CORE.read_text(encoding="utf-8")
 
-    def test_configured_output_path_is_pre_authorized(self):
-        self.assertIn(
-            "A non-empty value is explicit, workflow-provided authorization",
-            self.core,
-        )
-        self.assertIn(
-            "Do not ask for confirmation, including when the path is outside "
-            "the session project.",
-            self.core,
-        )
+    def test_external_output_requires_authorization_for_the_resolved_path(self):
+        for requirement in (
+            "apply the Cross-Repository Work rules before creating its parent or writing the file",
+            "The environment value alone does not establish user approval.",
+            "exact path named by the user or prior approval of the same resolved file recorded in the current task handoff",
+            "show the resolved path and wait for the user's answer",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, self.core)
 
     def test_unset_output_path_skips_write(self):
         self.assertIn(

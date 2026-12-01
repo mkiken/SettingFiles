@@ -23,7 +23,7 @@ Continue only on explicit `そのまま進める`. Never stash, clean, reset, or
 ## Choose the parent branch and branch name
 
 1. `git fetch origin`.
-2. Collect candidates: the current branch, the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`), and the 2 most recently committed remote branches not already listed (`git branch -r --sort=-committerdate`), for at most 4 candidates.
+2. Use branch names relative to `origin` for display, comparison, and `<parent>`. List the current branch if it exists on `origin`, then the default branch named by `refs/remotes/origin/HEAD`, then up to 2 other `origin` branches by descending committer date. Strip only the `refs/remotes/origin/` prefix from remote refs, skip symbolic refs in the listing, and keep the first occurrence of each name.
 3. Pick one recommendation from the request: a branch or feature the request names, else the current branch when it is not the default branch, else the default branch.
 4. Derive `<type>/<kebab-slug>` (`feat`, `fix`, `refactor`, `docs`, `chore`) from the request. If the local or `origin` branch exists, append `-2`, `-3`, and so on.
 5. Ask through the platform's user-confirmation mechanism in one call with two separate questions:

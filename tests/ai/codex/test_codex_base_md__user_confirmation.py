@@ -16,7 +16,6 @@ class UserConfirmationContractTest(unittest.TestCase):
     def test_confirmation_requires_a_usable_choice_ui(self):
         self.assertIn("For every required user confirmation or decision", self.confirmation)
         self.assertIn("use a choice UI whenever a callable, permitted tool can present all options in one question", self.confirmation)
-        self.assertIn("Do not replace a usable choice UI with a prose question", self.confirmation)
         self.assertIn("do not reconfirm already-authorized work", self.confirmation)
 
     def test_confirmation_prefers_sync_without_automatic_async_fallback(self):

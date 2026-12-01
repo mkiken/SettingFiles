@@ -25,7 +25,7 @@ Model and effort change answer quality and cost a lot, so always pass both expli
 
 ## 2. Gather context
 
-Find the files the question depends on, following callers and related tests. The other AI cannot see this conversation, so any log, command output, or trace it needs must be real: re-run the command into a temp file instead of retyping from memory, and keep each command so it can be re-run later. Do not paste the contents of large files; list their paths and the other AI reads them (read-only access to the working tree is enough).
+Find the relevant files by tracing callers and related tests. Capture required logs, command output, or traces by rerunning commands into a temp file. Retain each command for reruns. For large files, provide only paths for the other AI to read with read-only working-tree access.
 
 Sort what you know into three piles: the question, facts you verified (each with a `file:line` or an output file), and points you have not verified.
 
