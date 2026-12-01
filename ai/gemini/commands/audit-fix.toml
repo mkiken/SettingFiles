@@ -5,7 +5,6 @@ prompt = """
 
 - Parse `{{args}}`: a token containing `/` is <RUN_DIR>; `claude`, `codex`, or `gemini` is <PLATFORM> (default `gemini`). If <RUN_DIR> is absent, run `bash ~/.config/ai-pr/bin/ai_audit_run_dir.sh --latest <PLATFORM>` with `run_shell_command` — it prints the newest run directory and never creates one.
 - Explore with `glob`/`list_directory` and read with `read_file`; apply approved changes with `replace`/`write_file`. Write `apply_state.json` and the files under `<RUN_DIR>/fix/` with `write_file`, and take `git diff --stat` with `run_shell_command`.
-- For every user confirmation, use the `ask_user` tool.
 
 ### Launch
 

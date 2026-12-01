@@ -5,7 +5,6 @@ prompt = """Post selected numbered findings from the previous `pr-review` result
 
 - `ITEM_NUMBERS` = `{{args}}`.
 - `{ai_header}` = `🤖 **Gemini Code Review**`.
-- For every user confirmation, use the `ask_user` tool.
 
 ## Core Workflow
 
