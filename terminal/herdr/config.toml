@@ -133,6 +133,12 @@ width = "60%"
 height = "25%"
 
 [[keys.command]]
+key = "prefix+e"
+type = "shell"
+command = "bash -lc '\"$HOME/.herdr/scripts/herdr-compose-split.sh\"'"
+description = "compose prompt in nvim (right split) -> send to current pane"
+
+[[keys.command]]
 key = "prefix+ctrl+s"
 type = "shell"
 command = "bash -lc '\"$HOME/.herdr/scripts/herdr-split-snapshot-pane.sh\" down'"

@@ -57,8 +57,8 @@ function setup_herdr_scripts() {
   local scripts_dir="$target_home/.herdr/scripts"
   local -a herdr_scripts=(
     herdr-agent-timers.py
+    herdr-compose-split.sh
     herdr-create-worktree-tab.sh
-    herdr-edit-split.sh
     herdr-open-lazygit.sh
     herdr-open-zoxide-picker.sh
     herdr-popup-run.sh

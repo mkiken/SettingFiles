@@ -128,7 +128,14 @@ class HerdrConfigurationTest(unittest.TestCase):
             lazygit["command"],
             "$HOME/.herdr/scripts/herdr-popup-run.sh zsh -ilc 'exec bash \"$HOME/.herdr/scripts/herdr-open-lazygit.sh\"'",
         )
+        compose = next(c for c in keys["command"] if c["key"] == "prefix+e")
+        self.assertEqual(compose["type"], "shell")
+        self.assertEqual(
+            compose["command"],
+            "bash -lc '\"$HOME/.herdr/scripts/herdr-compose-split.sh\"'",
+        )
         herdr_script_setup = read_text("mac/scripts/herdr.sh")
+        self.assertIn("herdr-compose-split.sh", herdr_script_setup)
         self.assertIn("herdr-open-lazygit.sh", herdr_script_setup)
         self.assertIn("herdr_worktree_context.sh", herdr_script_setup)
         self.assertIn("herdr-popup-run.sh", herdr_script_setup)
