@@ -2,7 +2,7 @@
 # Claude aliases - Common for bash and zsh
 
 cl() {
-    no_notify claude --allow-dangerously-skip-permissions "$@"
+    VISUAL="$HOME/.herdr/scripts/herdr-edit-split.sh" EDITOR="$HOME/.herdr/scripts/herdr-edit-split.sh" no_notify claude --allow-dangerously-skip-permissions "$@"
 }
 
 # `o` selects Opus.

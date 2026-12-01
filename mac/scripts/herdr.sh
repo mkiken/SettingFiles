@@ -58,6 +58,7 @@ function setup_herdr_scripts() {
   local -a herdr_scripts=(
     herdr-agent-timers.py
     herdr-create-worktree-tab.sh
+    herdr-edit-split.sh
     herdr-open-lazygit.sh
     herdr-open-zoxide-picker.sh
     herdr-popup-run.sh
