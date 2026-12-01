@@ -74,8 +74,13 @@ class AuditReportContractTest(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, self.core)
         self.assertIn("risk未評価", self.core)
-        self.assertIn("risk-panel", self.renderer)
-        self.assertIn("focusCard(item.id)", self.renderer)
+        self.assertIn("risk-box", self.renderer)
+        self.assertNotIn("risk-panel", self.renderer)
+
+    def test_diff_ja_is_display_only_and_rendered(self):
+        self.assertIn("`diff_ja`", self.core)
+        self.assertIn("display-only", self.core)
+        self.assertIn("appendDiff(body,item.diff_ja", self.renderer)
 
     def test_each_adapter_declares_its_own_run_dir_and_platform_key(self):
         adapters = {

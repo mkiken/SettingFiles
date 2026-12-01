@@ -168,14 +168,33 @@ class RiskRenderingTest(unittest.TestCase):
             mod.render(audit([item(1, risk=risk)])).split("const DATA = ")[1].split(";\nconst state")[0].replace("<\\/", "</")
         )
         self.assertEqual(payload["items"][0]["risk"], risk)
-        self.assertIn("risk-panel", mod.HTML_TEMPLATE)
-        self.assertIn("focusCard(item.id)", mod.HTML_TEMPLATE)
+        self.assertNotIn("risk-panel", mod.HTML_TEMPLATE)
+        self.assertIn("risk-box", mod.HTML_TEMPLATE)
 
     def test_missing_risk_is_distinct_from_explicit_null(self):
         data = audit([item(1, risk=None), item(2)])
         html = mod.render(data)
         self.assertIn('hasOwnProperty.call(item,"risk")', html)
         self.assertIn("risk未評価", html)
+
+
+class ReportSimplificationTest(unittest.TestCase):
+    def test_run_dir_copy_button_is_removed(self):
+        self.assertNotIn("copy-run-dir", mod.HTML_TEMPLATE)
+        self.assertNotIn("copyRunDir", mod.HTML_TEMPLATE)
+
+    def test_location_shows_file_path_only(self):
+        body = mod.HTML_TEMPLATE.split("function locationText(item)", 1)[1].split("\n", 1)[0]
+        self.assertNotIn("t.section", body)
+
+    def test_diff_ja_is_kept_and_rendered_as_separate_box(self):
+        ja = "--- a/x.md\n+++ b/x.md\n-削除される行\n"
+        payload = json.loads(
+            mod.render(audit([item(1, diff="-removed", diff_ja=ja)])).split("const DATA = ")[1].split(";\nconst state")[0].replace("<\\/", "</")
+        )
+        self.assertEqual(payload["items"][0]["diff_ja"], ja)
+        self.assertIn("差分の和訳", mod.HTML_TEMPLATE)
+        self.assertIn("appendDiff(body,item.diff_ja", mod.HTML_TEMPLATE)
 
 
 class DetailsAndReductionTest(unittest.TestCase):

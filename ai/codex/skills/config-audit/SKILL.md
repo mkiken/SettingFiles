@@ -91,6 +91,7 @@ without producing an audit or report.
 4. Number items continuously across all report sections; never reset per section.
 5. Detect same-location collisions: when two items target the same file and section and one item's edit would remove text the other depends on (e.g. a deletion candidate that also serves as a conflict's resolution, or two conflicting edits to the same rule), record each item's id in the other's `depends_on`. The report blocks applying one without the other, so an unrecorded dependency lets a single-item apply silently reintroduce or worsen the other item's problem.
 6. Build each item's own `diff` from the surviving deletions, ambiguity rewrites, and shortenings — targeting `SOURCE_FILES` when source-file mode is on, the audited files otherwise. Per item, not per file: the user applies items selectively, and a per-file diff cannot be split.
+   When the diff changes English prose, also set `diff_ja`: the same unified diff with each changed line's prose translated into Japanese (identifiers, paths, and code kept verbatim), for reading only.
 7. Evaluate every retained item for risk after deduplication, numbering, dependencies, and diffs. Never
    suppress a candidate because it is risky. Set `risk` to `null` when no risk is found, otherwise to an
    object with a one-line Japanese `reason` and one or more `evidence` entries naming the relevant
@@ -155,6 +156,7 @@ falling back to a file-save dialog. Present it as a shell command, never as a sk
       "details": [{"label": "理由", "text": "..."}],
       "depends_on": [4],
       "diff": "--- a/ai/common/prompt_base.md\n+++ b/ai/common/prompt_base.md\n-removed line\n",
+      "diff_ja": "--- a/ai/common/prompt_base.md\n+++ b/ai/common/prompt_base.md\n-削除される行の和訳\n",
       "risk": {"reason": "既存の確認手順を弱める", "evidence": ["ai/common/prompt_base.md > confirmation rule"]},
       "estimated_reduction": null
     }
@@ -170,6 +172,7 @@ for it, and audit-fix re-checks it before editing — so it must match the file 
 carries these labelled bullets, in order (理由 / 重複内容 / 推奨 / 問題点 / 改善案 /
 現状 / 短縮案 / 内容A / 内容B). `depends_on` lists item ids that must be applied together and must be
 symmetric. `diff` is that item's own unified diff, or `null` when it has no mechanical edit.
+`diff_ja` is display-only — `null` when `diff` is not English prose or is `null`; audit-fix applies `diff` only.
 `estimated_reduction` is the word count saved, `concise` only, `null` otherwise. `platform_key` is the
 `audit-report` argument (`claude` / `codex` / `gemini`).
 `risk` is `null` or an object with `reason` and `evidence`; new runs set it explicitly on every item.
