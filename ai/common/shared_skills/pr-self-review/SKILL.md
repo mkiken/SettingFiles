@@ -153,6 +153,11 @@ fetch first and stop with the ahead/behind counts if the remote is ahead; after
 pushing, require the PR headRefOid to equal the local HEAD. Never commit or push
 without the user's choice.
 
+If the existing-comment batch updated the PR body and final review repairs were
+subsequently pushed, re-read the body and compare it with the verified published
+diff. If those repairs made a material claim stale, offer an update through
+`pr-body` and require the user's approval before applying it.
+
 ## Hand off to the existing review workflow
 
 Re-read the PR head and local branch/HEAD before handoff. Expect the recorded
