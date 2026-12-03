@@ -75,6 +75,13 @@ class OrchestratorCoreResultFileOutputTest(unittest.TestCase):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, self.core)
 
+    def test_review_cache_output_skips_confirmation(self):
+        self.assertIn(
+            "Exception: a resolved destination beneath the resolved `~/.cache/ai-review/` directory "
+            "(the review launcher's run-directory root) needs no confirmation; write it directly.",
+            self.core,
+        )
+
     def test_unset_output_path_skips_write(self):
         self.assertIn(
             "If the variable is unset or empty, skip this section entirely.",
