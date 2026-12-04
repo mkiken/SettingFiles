@@ -25,13 +25,14 @@ Determine the file access mode before starting:
 
 1. `git branch --show-current` — current local branch
 2. `gh pr view <PR_NUMBER> --json title,body,files,commits,baseRefName,baseRefOid,headRefName,headRefOid --jq '{title,body,baseRefName,baseRefOid,headRefName,headRefOid,files:[.files[]|{path,additions,deletions,changeType}],commits:[.commits[]|{oid,messageHeadline}]}'` — bounded PR metadata
-3. Compare the current branch with `headRefName`.
+3. `git rev-parse HEAD` — current local revision
+4. `git cat-file -e '<baseRefOid>^{commit}'` — check that the exact PR base commit is available locally
 
 Commit bodies, authors, and dates are intentionally omitted. If a headline needs investigation, fetch that commit on demand with `git show <oid> --no-patch` (local mode) or `gh api repos/{owner}/{repo}/commits/{oid}` (remote mode).
 
-**If they match (local mode)** — investigate with the `Read` tool (faster, includes uncommitted local changes) and the `Glob` tool (e.g. `Glob("src/**/*.ts")`).
+**Local mode** requires all three checks: current branch equals `headRefName`, local HEAD equals `headRefOid`, and the exact base commit exists. Investigate with the `Read` tool (faster, includes uncommitted local changes) and the `Glob` tool (e.g. `Glob("src/**/*.ts")`); anchor findings to the exact PR revisions and diff.
 
-**If they don't match (remote mode)** — use gh api:
+**Remote mode** applies if any check fails (e.g. a matching branch name whose local HEAD lags the PR head). Use `headRefOid` for all PR-head reads with gh api:
 
 - `gh api repos/{owner}/{repo}/contents/{path}?ref={headRefOid} --jq '.content' | base64 -d` — read any file
 - `gh api repos/{owner}/{repo}/git/trees/{headRefOid}?recursive=1` — explore file structure

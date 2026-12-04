@@ -39,13 +39,13 @@ For more detail via `run_shell_command`:
 
 ### Local vs Remote File Access
 
-Compare the `git branch --show-current` output with `headRefName` from the PR metadata above.
+Local mode requires the `git branch --show-current` output to match `headRefName`, `git rev-parse HEAD` to match `headRefOid`, and `git cat-file -e '<baseRefOid>^{commit}'` to succeed.
 
-**If they match (local mode)** — use local shell commands:
+**Local mode** — use local shell commands:
 - `grep -n '' path/to/file` — read file contents with stable line numbers
 - `find . -type f -name "*.ts"` or `ls -R src/` — explore file structure
 
-**If they don't match (remote mode)** — use gh api:
+**Remote mode** applies if any check fails (e.g. a matching branch name whose local HEAD lags the PR head) — use gh api at `headRefOid`:
 - `gh api repos/{owner}/{repo}/contents/{path}?ref={headRefOid} --jq '.content' | base64 -d | grep -n ''` — read any file with stable line numbers
 - `gh api repos/{owner}/{repo}/git/trees/{headRefOid}?recursive=1` — explore file structure
 
