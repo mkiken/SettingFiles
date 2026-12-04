@@ -25,6 +25,7 @@
 "shell/tmux/tmux_window_name.py" = ["tests/shell/herdr/test_herdr_status_icon_sh.py"]
 "tests/dependencies.toml" = ["tests/test_run_tests.py"]
 "tests/ai/common/shared_skills/herdr_tab_label/__init__.py" = ["tests/test_run_tests.py"]
+"tests/ai/common/shared_skills/obsidian_note/__init__.py" = ["tests/ai/common/shared_skills/obsidian_note/test_skill_md.py"]
 "tests/ai/gemini/skills/__init__.py" = ["tests/test_run_tests.py"]
 # Codex config synchronization is exercised through the update entrypoint tests.
 "mac/scripts/ai/sync_codex_config.py" = [
