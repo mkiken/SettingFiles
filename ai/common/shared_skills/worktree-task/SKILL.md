@@ -29,6 +29,9 @@ Replace the placeholder with a concise prompt that identifies the deliverable
 without relying on planning context outside the approved artifact. Keep the
 workflow itself in this skill rather than copying it into the plan.
 
+For environment-dependent verification, include the exact commands, prerequisites,
+expected results, and any limits on what output may be logged in the handoff.
+
 Always include the explicit invocation even when implementation may continue
 in the same context. Reloading the instructions is acceptable; execute the
 stateful workflow exactly once, only after plan approval. After a context
