@@ -34,4 +34,4 @@ fi
 source "$(dirname "$0")/herdr_wait_shell_ready.sh"
 _herdr_wait_shell_ready "$new" || exit 1
 
-herdr pane run "$new" "herdr pane read $src --source recent --lines 5000 --format text | less -R +G"
+herdr pane run "$new" "herdr pane read $src --source recent --lines 5000 --format ansi | less -R +G"

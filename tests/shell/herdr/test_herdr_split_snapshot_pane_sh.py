@@ -222,7 +222,7 @@ class TestHerdrSplitSnapshotPane(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             read_runs(calls)[0],
-            "pane run w1:p9 herdr pane read w1:p1 --source recent --lines 5000 --format text | less -R +G",
+            "pane run w1:p9 herdr pane read w1:p1 --source recent --lines 5000 --format ansi | less -R +G",
         )
 
 
