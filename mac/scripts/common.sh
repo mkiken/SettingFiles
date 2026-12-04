@@ -1064,3 +1064,30 @@ function require_ai_setup_command() {
   fi
 }
 
+function setup_obsidian_skills() {
+  local skill_name canonical claude_path lock_file
+  lock_file="${XDG_STATE_HOME:-$HOME/.local/state}/skills/.skill-lock.json"
+  require_ai_setup_command npx || return 1
+  require_ai_setup_command jq || return 1
+
+  for skill_name in obsidian-cli obsidian-markdown; do
+    canonical="$HOME/.agents/skills/$skill_name"
+    claude_path="$HOME/.claude/skills/$skill_name"
+    if [[ -e "$canonical" || -L "$canonical" ]]; then
+      if [[ ! -d "$canonical" || -L "$canonical" ]] || ! jq -e --arg name "$skill_name" '.skills[$name].source == "obsidianmd/obsidian-skills"' "$lock_file" >/dev/null 2>&1; then
+        echo "Error: unmanaged Obsidian skill: $canonical" >&2
+        return 1
+      fi
+    fi
+    if [[ -e "$claude_path" || -L "$claude_path" ]]; then
+      if [[ ! -L "$claude_path" || "$(/bin/realpath "$claude_path" 2>/dev/null)" != "$(/bin/realpath "$canonical" 2>/dev/null)" ]]; then
+        echo "Error: unmanaged Obsidian skill: $claude_path" >&2
+        return 1
+      fi
+    fi
+  done
+
+  npx --yes skills add obsidianmd/obsidian-skills --skill obsidian-cli --skill obsidian-markdown --agent claude-code --agent codex --global --yes || return 1
+  npx --yes skills update obsidian-cli obsidian-markdown --global --yes || return 1
+}
+

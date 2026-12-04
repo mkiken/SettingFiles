@@ -72,6 +72,7 @@ setup_claude_rtk
 setup_claude_genshijin
 setup_claude_dig
 setup_claude_ponytail
+setup_obsidian_skills || exit 1
 setup_claude_cache_tools
 
 echo 'Claude setup and tools installation completed.'

@@ -71,6 +71,7 @@ setup_ai_skills ~/.codex/skills "${Repo}ai/common/skills" "${Repo}ai/codex/skill
 setup_codex_superpowers
 setup_codex_rtk
 setup_codex_ponytail
+setup_obsidian_skills || return 1
 
 # ローカル固有の状態を除き、live 設定をリポジトリへ取り込む。
 uv run --no-project --script "${Repo}mac/scripts/ai/sync_codex_config.py" \

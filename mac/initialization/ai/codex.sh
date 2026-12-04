@@ -76,6 +76,7 @@ setup_ai_skills ~/.codex/skills "${Repo}ai/common/skills" "${Repo}ai/codex/skill
 setup_codex_superpowers
 setup_codex_rtk
 setup_codex_ponytail
+setup_obsidian_skills || exit 1
 
 npm install -g @nogataka/ccresume-codex
 

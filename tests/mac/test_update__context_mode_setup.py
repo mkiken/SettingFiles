@@ -35,6 +35,66 @@ class ContextModeSetupTest(unittest.TestCase):
             with self.subTest(script=script_path, call=call_line):
                 self.assertLess(assistant_source_index, script.index(call_line))
 
+    def test_obsidian_skills_rejects_existing_unmanaged_destination(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            (home / ".agents/skills/obsidian-cli").mkdir(parents=True)
+            env = sanitized_env(HOME=str(home), XDG_STATE_HOME=str(home / "state"))
+            result = subprocess.run(
+                ["zsh", "-c", 'source "$1/mac/scripts/common.sh"; setup_obsidian_skills',
+                 "zsh", str(REPO_ROOT)], env=env, text=True, capture_output=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("unmanaged Obsidian skill", result.stderr)
+            self.assertTrue((home / ".agents/skills/obsidian-cli").is_dir())
+
+    def test_obsidian_skills_runs_only_selected_install_and_update(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env = sanitized_env(HOME=directory, XDG_STATE_HOME=f"{directory}/state")
+            command = """source "$1/mac/scripts/common.sh"
+            function npx() { print -r -- "$*"; }
+            setup_obsidian_skills
+            """
+            result = subprocess.run(["zsh", "-c", command, "zsh", str(REPO_ROOT)],
+                                    env=env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("skills add obsidianmd/obsidian-skills --skill obsidian-cli --skill obsidian-markdown", result.stdout)
+            self.assertIn("skills update obsidian-cli obsidian-markdown --global --yes", result.stdout)
+
+    def test_obsidian_skills_accepts_owned_symlink_through_home_alias(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            canonical = home / ".agents/skills/obsidian-cli"
+            canonical.mkdir(parents=True)
+            claude = home / ".claude/skills"
+            claude.mkdir(parents=True)
+            (claude / "obsidian-cli").symlink_to(canonical)
+            lock = home / "state/skills/.skill-lock.json"
+            lock.parent.mkdir(parents=True)
+            lock.write_text(json.dumps({"skills": {"obsidian-cli": {"source": "obsidianmd/obsidian-skills"}}}))
+            env = sanitized_env(HOME=directory, XDG_STATE_HOME=f"{directory}/state")
+            command = 'source "$1/mac/scripts/common.sh"; function npx() { return 0; }; setup_obsidian_skills'
+            result = subprocess.run(["zsh", "-c", command, "zsh", str(REPO_ROOT)],
+                                    env=env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_obsidian_skills_reports_install_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env = sanitized_env(HOME=directory, XDG_STATE_HOME=f"{directory}/state")
+            command = """source "$1/mac/scripts/common.sh"
+            function npx() { return 7; }
+            setup_obsidian_skills
+            """
+            result = subprocess.run(["zsh", "-c", command, "zsh", str(REPO_ROOT)],
+                                    env=env, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+
+    def test_obsidian_skills_is_wired_into_both_setup_paths(self):
+        for agent in ("claude", "codex"):
+            for parent in ("mac/initialization/ai", "mac/updates"):
+                with self.subTest(agent=agent, parent=parent):
+                    self.assertIn("setup_obsidian_skills ||", read_text(f"{parent}/{agent}.sh"))
+
     def test_common_setup_does_not_source_assistant_specific_setup_files(self):
         common = read_text("mac/scripts/common.sh")
 
