@@ -15,13 +15,12 @@ ctx_used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
 ctx_current=$(echo "$input" | jq -r '
   .context_window.current_usage as $cu |
   if $cu | type == "object" then
-    (($cu.input_tokens // 0) + ($cu.output_tokens // 0) +
+    (($cu.input_tokens // 0) +
      ($cu.cache_creation_input_tokens // 0) + ($cu.cache_read_input_tokens // 0)) | tostring
   else ($cu // empty | tostring)
   end
 ' 2>/dev/null)
 ctx_tokens=$(echo "$input" | jq -r '.context_window.total_input_tokens // empty')
-ctx_size=$(echo "$input" | jq -r '.context_window.context_window_size // empty')
 cost=$(echo "$input" | jq -r '.cost.total_cost_usd // empty')
 duration_ms=$(echo "$input" | jq -r '.cost.total_duration_ms // empty')
 cwd=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // ""')
@@ -117,23 +116,25 @@ fi
 
 printf ' |'
 
-# 🧠 Context used — "12.3k / 1M (45%)"
+# 🧠 Context used — "12.3k / 300k (4%)"
+# used_percentage は「入力トークン ÷ auto-compact窓」(組織設定等で context_window_size と異なる)。
+# 分母は表示と同じ基準になるよう used_percentage から逆算する。逆算不能なら % のみ表示
+ctx_window=""
+used_tokens=""
 if [ -n "$ctx_used" ]; then
   ctx_int=$(printf '%.0f' "$ctx_used")
   ctx_color=$(pct_color "$ctx_int")
-  # current_usageオブジェクトの全トークン合計 > percentage計算 > total_input_tokens
-  used_tokens=""
+  # input側トークン合計(current_usage) > total_input_tokens。output は % の基準外なので含めない
   if [ -n "$ctx_current" ] && [ "$ctx_current" != "0" ]; then
     used_tokens="$ctx_current"
-  elif [ -n "$ctx_size" ]; then
-    used_tokens=$(echo "$ctx_used * $ctx_size / 100" | bc | cut -d. -f1)
   elif [ -n "$ctx_tokens" ]; then
     used_tokens="$ctx_tokens"
   fi
-  if [ -n "$used_tokens" ] && [ -n "$ctx_size" ]; then
-    used_fmt=$(format_tokens "$used_tokens")
-    size_fmt=$(format_tokens "$ctx_size")
-    printf " ${ctx_color}🧠 %s / %s (%s%%)\033[0m" "$used_fmt" "$size_fmt" "$ctx_int"
+  if [ -n "$used_tokens" ] && [ "$used_tokens" -gt 0 ] 2>/dev/null; then
+    ctx_window=$(awk -v t="$used_tokens" -v p="$ctx_used" 'BEGIN { if (p > 0) printf "%.0f", t * 100 / p }')
+  fi
+  if [ -n "$ctx_window" ] && [ "$ctx_window" -gt 0 ] 2>/dev/null; then
+    printf " ${ctx_color}🧠 %s / %s (%s%%)\033[0m" "$(format_tokens "$used_tokens")" "$(format_tokens "$ctx_window")" "$ctx_int"
   else
     printf " ${ctx_color}🧠 %s%%\033[0m" "$ctx_int"
   fi
@@ -278,7 +279,7 @@ if [ -n "$ctx_used" ]; then
   if declare -f ctx_alert_evaluate >/dev/null 2>&1; then
     # EMOJI_ID_CLAUDE は context-alert.zsh が tmux_emoji.conf をロード済みなので参照可
     ctx_alert_evaluate "claude" "${_ctx_alert_session_id}" "${ctx_used}" \
-      "${EMOJI_ID_CLAUDE:-✴️}" "${ctx_size}" \
+      "${EMOJI_ID_CLAUDE:-✴️}" "${ctx_window}" "${used_tokens}" \
       >/dev/null 2>&1 || true
   fi
 fi
