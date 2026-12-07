@@ -316,7 +316,8 @@ class GeminiModelSelectionTest(unittest.TestCase):
     def test_workflow_commands_route_to_expected_gemini_models(self):
         cases = (
             ("gm-pr-review 123", "gemini-4-neon"),
-            ("gm-pr-review-subagent 123", "gemini-4-neon"),
+            ("gmmx-pr-review 123", "gemini-4-carbon"),
+            ("gm-pr-review-subagent 123", "gemini-4-hydrogen"),
             ("gm-pr-comment-review https://github.com/acme/widget/pull/42#discussion_r123", "gemini-4-neon"),
             ("gm-pcr https://github.com/acme/widget/pull/42#discussion_r123", "gemini-4-neon"),
             ("gm-pr-body 123", "gemini-4-hydrogen"),

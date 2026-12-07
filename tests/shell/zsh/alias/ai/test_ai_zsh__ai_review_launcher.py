@@ -24,7 +24,7 @@ class AiReviewLauncherTest(unittest.TestCase):
             ("self-review", "self-review", "cl-pr-review gm-pr-review cx-pr-review"),
             ("self-review-subagents", "self-review-subagents",
              "cl-pr-review-subagents gm-pr-review-subagent cx-pr-review-subagent"),
-            ("self-review-mx", "self-review-mx", "clmx-pr-review gm-pr-review cxmx-pr-review"),
+            ("self-review-mx", "self-review-mx", "clmx-pr-review gmmx-pr-review cxmx-pr-review"),
         ):
             with self.subTest(entry=entry):
                 result = run_zsh(f"""
@@ -300,11 +300,11 @@ AI_REVIEW_PROVIDERS=codex,gemini {entry} --no-merge 123
                 self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_review_variants_dispatch_to_their_ai_functions(self):
-        # review=軽量(cl/cx-pr-review)、review-mx=高effort(clmx/cxmx-pr-review)。
-        # Geminiは両方で共通。取り違えるとレビューの重さが黙って入れ替わる
+        # review=通常版(cl/gm/cx-pr-review)、review-mx=高モデル/高effort版(clmx/gmmx/cxmx-pr-review)。
+        # 取り違えるとレビューの重さが黙って入れ替わる
         cases = (
             ("review", "review cl-pr-review gm-pr-review cx-pr-review"),
-            ("review-mx", "review-mx clmx-pr-review gm-pr-review cxmx-pr-review"),
+            ("review-mx", "review-mx clmx-pr-review gmmx-pr-review cxmx-pr-review"),
         )
         for name, expected in cases:
             with self.subTest(name=name):

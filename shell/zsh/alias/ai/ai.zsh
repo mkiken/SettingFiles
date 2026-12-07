@@ -898,7 +898,7 @@ self-review-subagents() {
 }
 
 self-review-mx() {
-    _review_run self-review-mx clmx-pr-review gm-pr-review cxmx-pr-review "$@"
+    _review_run self-review-mx clmx-pr-review gmmx-pr-review cxmx-pr-review "$@"
 }
 
 review() {
@@ -906,7 +906,7 @@ review() {
 }
 
 review-mx() {
-    _review_run review-mx clmx-pr-review gm-pr-review cxmx-pr-review "$@"
+    _review_run review-mx clmx-pr-review gmmx-pr-review cxmx-pr-review "$@"
 }
 
 review-subagents() {

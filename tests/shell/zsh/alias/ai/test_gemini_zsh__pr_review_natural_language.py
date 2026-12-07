@@ -8,7 +8,7 @@ GEMINI_ZSH = REPO_ROOT / "shell/zsh/alias/ai/gemini.zsh"
 
 
 def run_gm_pr_review(fn_and_args: str) -> subprocess.CompletedProcess:
-    """gm-pr-review系はgmn(=gm)を最終的に呼ぶ。実起動を避けるため、gemini.zsh
+    """gm-pr-review系はgmn/gmh/gmmx(=gm)を最終的に呼ぶ。実起動を避けるため、gemini.zsh
     ソース後に末端の gm を差し替えて `-i` の最終引数だけをstdoutへ出す
     （先にスタブすると gemini.zsh 自身の gm 再定義で上書きされる）。"""
     script = f'''
@@ -66,6 +66,12 @@ class GmPrReviewNaturalLanguageTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(result.stdout.startswith("/pr-review-subagents 3409"), result.stdout)
         self.assertIn("3409", result.stdout[len("/pr-review-subagents 3409"):])
+
+    def test_mx_variant_has_same_shape(self):
+        result = run_gm_pr_review("gmmx-pr-review 3409")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.startswith("/pr-review 3409"), result.stdout)
+        self.assertIn("3409", result.stdout[len("/pr-review 3409"):])
 
     def test_failsafe_note_avoids_shell_metacharacters(self):
         # 否定ピン: フェイルセーフ文はgemini-cliの `{{args}}` 置換を経由し `!{}` の

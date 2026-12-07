@@ -109,10 +109,18 @@ gm-pr-review() {
     gmn -i "/pr-review $pr_number${review_prompt:+ $review_prompt} $(_ai_gemini_failsafe_note "$pr_number")"
 }
 
+# 高モデル版: Carbon
+gmmx-pr-review() {
+    local pr_number review_prompt
+    _ai_pr_review_resolve_args pr_number review_prompt "$@" || return 1
+    gmmx -i "/pr-review $pr_number${review_prompt:+ $review_prompt} $(_ai_gemini_failsafe_note "$pr_number")"
+}
+
+# オーケストレーターはHydrogen、並列起動されるサブエージェント(ai/gemini/agents/)はNeon
 gm-pr-review-subagent() {
     local pr_number review_prompt
     _ai_pr_review_resolve_args pr_number review_prompt "$@" || return 1
-    gmn -i "/pr-review-subagents $pr_number${review_prompt:+ $review_prompt} $(_ai_gemini_failsafe_note "$pr_number")"
+    gmh -i "/pr-review-subagents $pr_number${review_prompt:+ $review_prompt} $(_ai_gemini_failsafe_note "$pr_number")"
 }
 alias gm-pr-review-subagents='gm-pr-review-subagent'
 
