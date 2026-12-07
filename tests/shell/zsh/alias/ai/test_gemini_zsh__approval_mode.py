@@ -37,36 +37,27 @@ source {shlex.quote(str(GEMINI_ZSH))}
             ["gemini", "--approval-mode", "yolo", "prompt"],
         )
 
-    def test_default_approval_mode_is_yolo_for_gmf_and_gmp(self):
-        result = self.run_command("gmf task")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            json.loads(result.stdout),
-            ["gemini", "--approval-mode", "yolo", "--model", "flash", "task"],
-        )
-
-        result = self.run_command("gmp task")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            json.loads(result.stdout),
-            ["gemini", "--approval-mode", "yolo", "--model", "pro", "task"],
-        )
-
-    def test_gmfp_passes_plan_mode_without_duplicate_approval_mode(self):
-        result = self.run_command("gmfp task")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        args = json.loads(result.stdout)
-        self.assertEqual(args.count("--approval-mode"), 1)
-        self.assertEqual(
-            args,
-            ["gemini", "--model", "flash", "--approval-mode", "plan", "task"],
-        )
-
-    def test_gmpp_gmmxp_gmlp_pass_plan_mode_without_duplicates(self):
+    def test_default_approval_mode_is_yolo_for_gmh_gmn_gmc_and_gmmx(self):
         for cmd, expected_model in (
-            ("gmpp task", "pro"),
-            ("gmmxp task", "flash"),
-            ("gmlp task", "flash"),
+            ("gmh task", "gemini-4-hydrogen"),
+            ("gmn task", "gemini-4-neon"),
+            ("gmc task", "gemini-4-carbon"),
+            ("gmmx task", "gemini-4-carbon"),
+        ):
+            with self.subTest(cmd=cmd):
+                result = self.run_command(cmd)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    json.loads(result.stdout),
+                    ["gemini", "--approval-mode", "yolo", "--model", expected_model, "task"],
+                )
+
+    def test_gmhp_gmnp_gmcp_gmmxp_pass_plan_mode_without_duplicates(self):
+        for cmd, expected_model in (
+            ("gmhp task", "gemini-4-hydrogen"),
+            ("gmnp task", "gemini-4-neon"),
+            ("gmcp task", "gemini-4-carbon"),
+            ("gmmxp task", "gemini-4-carbon"),
         ):
             with self.subTest(cmd=cmd):
                 result = self.run_command(cmd)

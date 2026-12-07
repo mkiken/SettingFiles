@@ -6,7 +6,7 @@ Always pass an explicit model and effort. These are proposals for the confirmati
 |---|---|---|
 | codex | `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6-luna` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh` |
 | claude | `opus`, `sonnet`, `fable`, `haiku` | `low`, `medium`, `high`, `xhigh`, `max` |
-| gemini | `pro`, `flash` | not settable (no CLI flag found) |
+| gemini | `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon` | not settable (no CLI flag found) |
 
 Gemini is unverified: the CLI failed to authenticate in the test environment (IneligibleTierError), so its flags, `--session-id`, and `--resume` have not been run. Report any error as is.
 
@@ -16,8 +16,8 @@ The codex effort values come from a third-party README; only `low` has been run.
 
 | difficulty | proposal |
 |---|---|
-| routine check, quick view | codex `gpt-6.2-sol` + `medium`; claude `sonnet` + `medium`; gemini `flash` |
-| hard bug, design judgment, review before shipping | codex `gpt-6.2-sol` + `high`; claude `opus` + `high`; gemini `pro` |
-| highest stakes only | add `xhigh`; mention that cost and time rise sharply |
+| routine check, quick view | codex `gpt-6.2-sol` + `medium`; claude `sonnet` + `medium`; gemini `gemini-4-hydrogen` |
+| hard bug, design judgment, review before shipping | codex `gpt-6.2-sol` + `high`; claude `opus` + `high`; gemini `gemini-4-neon` |
+| highest stakes only | add `xhigh` (codex/claude) or `gemini-4-carbon`; mention that cost and time rise sharply |
 
 Say in the confirmation which difficulty you assumed and why.

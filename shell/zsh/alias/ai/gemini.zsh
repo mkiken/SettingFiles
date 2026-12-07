@@ -52,40 +52,45 @@ _gm_resume_with_picker() {
 
 gmr() { _gm_resume_with_picker gm "$@" }
 
-gmpr() { _gm_resume_with_picker gmp "$@" }
+gmhr() { _gm_resume_with_picker gmh "$@" }
 
-# `f` selects Flash.
-gmf() {
-    gm --model flash "$@"
+gmnr() { _gm_resume_with_picker gmn "$@" }
+
+gmcr() { _gm_resume_with_picker gmc "$@" }
+
+# `h` selects Hydrogen.
+gmh() {
+    gm --model gemini-4-hydrogen "$@"
 }
 
-# `p` selects Pro.
-gmp() {
-    gm --model pro "$@"
+# `n` selects Neon.
+gmn() {
+    gm --model gemini-4-neon "$@"
+}
+
+# `c` selects Carbon.
+gmc() {
+    gm --model gemini-4-carbon "$@"
 }
 
 gmmx() {
-    gmf "$@"
+    gmc "$@"
 }
 
-gml() {
-    gmf "$@"
+gmhp() {
+    gmh --approval-mode plan "$@"
 }
 
-gmfp() {
-    gmf --approval-mode plan "$@"
+gmnp() {
+    gmn --approval-mode plan "$@"
 }
 
-gmpp() {
-    gmp --approval-mode plan "$@"
+gmcp() {
+    gmc --approval-mode plan "$@"
 }
 
 gmmxp() {
     gmmx --approval-mode plan "$@"
-}
-
-gmlp() {
-    gml --approval-mode plan "$@"
 }
 
 # gemini-cliの既知のレース（カスタムコマンドが非同期ロード中に初期プロンプトが処理されうる）で
@@ -101,32 +106,32 @@ _ai_gemini_failsafe_note() {
 gm-pr-review() {
     local pr_number review_prompt
     _ai_pr_review_resolve_args pr_number review_prompt "$@" || return 1
-    gmmx -i "/pr-review $pr_number${review_prompt:+ $review_prompt} $(_ai_gemini_failsafe_note "$pr_number")"
+    gmn -i "/pr-review $pr_number${review_prompt:+ $review_prompt} $(_ai_gemini_failsafe_note "$pr_number")"
 }
 
 gm-pr-review-subagent() {
     local pr_number review_prompt
     _ai_pr_review_resolve_args pr_number review_prompt "$@" || return 1
-    gmmx -i "/pr-review-subagents $pr_number${review_prompt:+ $review_prompt} $(_ai_gemini_failsafe_note "$pr_number")"
+    gmn -i "/pr-review-subagents $pr_number${review_prompt:+ $review_prompt} $(_ai_gemini_failsafe_note "$pr_number")"
 }
 alias gm-pr-review-subagents='gm-pr-review-subagent'
 
 gm-pr-body() {
-    gmmx -i "/pr-body $*"
+    gmh -i "/pr-body $*"
 }
 
 alias gm-pr-comment-review='noglob _gm-pr-comment-review'
 alias gm-pcr='noglob _gm-pr-comment-review'
 _gm-pr-comment-review() {
-    gmmx -i "/pr-comment-review $*"
+    gmn -i "/pr-comment-review $*"
 }
 
 alias gm-pr-comment-implement='noglob _ai_pci_route _gm-pr-comment-implement'
 alias gm-pci='noglob _ai_pci_route _gm-pr-comment-implement'
 _gm-pr-comment-implement() {
-    gmmx -i "/pr-comment-implement $*"
+    gmh -i "/pr-comment-implement $*"
 }
 
 gm-web-summary() {
-    gmmx --allowed-tools "WebFetchTool" -i "/web-summary $*"
+    gmh --allowed-tools "WebFetchTool" -i "/web-summary $*"
 }
