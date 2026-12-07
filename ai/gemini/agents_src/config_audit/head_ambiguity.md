@@ -7,7 +7,7 @@ tools:
   - grep_search
   - glob
   - list_directory
-model: flash
+model: gemini-4-neon
 temperature: 0.2
 max_turns: 15
 ---

@@ -302,9 +302,10 @@ class ClaudeModelSelectionTest(unittest.TestCase):
 class GeminiModelSelectionTest(unittest.TestCase):
     def test_commands_select_the_expected_model(self):
         cases = (
-            ("gmf task", "flash"),
-            ("gmp task", "pro"),
-            ("gmmx task", "flash"),
+            ("gmh task", "gemini-4-hydrogen"),
+            ("gmn task", "gemini-4-neon"),
+            ("gmc task", "gemini-4-carbon"),
+            ("gmmx task", "gemini-4-carbon"),
         )
 
         for command, model in cases:
@@ -312,13 +313,37 @@ class GeminiModelSelectionTest(unittest.TestCase):
                 captured = run_gemini_command(command)
                 self.assertEqual(captured, ["homebrew_run", "gemini", "--approval-mode", "yolo", "--model", model, "task"])
 
+    def test_workflow_commands_route_to_expected_gemini_models(self):
+        cases = (
+            ("gm-pr-review 123", "gemini-4-neon"),
+            ("gm-pr-review-subagent 123", "gemini-4-neon"),
+            ("gm-pr-comment-review https://github.com/acme/widget/pull/42#discussion_r123", "gemini-4-neon"),
+            ("gm-pcr https://github.com/acme/widget/pull/42#discussion_r123", "gemini-4-neon"),
+            ("gm-pr-body 123", "gemini-4-hydrogen"),
+            ("gm-pr-comment-implement https://github.com/acme/widget/pull/42#discussion_r123", "gemini-4-hydrogen"),
+            ("gm-pci https://github.com/acme/widget/pull/42#discussion_r123", "gemini-4-hydrogen"),
+            ("gm-web-summary https://example.com", "gemini-4-hydrogen"),
+        )
+
+        for command, model in cases:
+            with self.subTest(command=command):
+                captured = run_zsh(
+                    f'''source "{GEMINI_ALIASES}"
+source "{REPO_ROOT / 'shell/zsh/alias/ai/ai.zsh'}"
+{PCI_ROUTE_PASSTHROUGH}
+no_notify() {{ printf '<%s>\n' "$@"; }}
+eval "$TEST_COMMAND"''',
+                    command,
+                )
+                self.assertEqual(captured[captured.index("--model") + 1], model)
+
 
 class AliasNamingTest(unittest.TestCase):
     def test_legacy_h_aliases_are_undefined(self):
         sources = (
             (CLAUDE_COMMON, r"(clhp|cloh|clsh)"),
             (CODEX_ALIASES, r"(cxh|cxhr|cxth)"),
-            (GEMINI_ALIASES, r"(gmh|gmhp)"),
+            (GEMINI_ALIASES, r"(gmf|gmp|gml|gmfp|gmpp|gmlp|gmpr)"),
         )
 
         for path, aliases in sources:
@@ -542,6 +567,33 @@ class ReviewerAgentEffortPolicyTest(unittest.TestCase):
                     generated = REPO_ROOT / f"ai/codex/agents/{generated_prefix}_{role}.toml"
                     self.assertEqual(toml_header_value(source, "model"), "gpt-6.2-sol")
                     self.assertEqual(toml_header_value(generated, "model"), "gpt-6.2-sol")
+
+    def test_gemini_reviewer_sources_and_generated_agents_match(self):
+        for dimension in self.DIMENSIONS:
+            with self.subTest(dimension=dimension):
+                source = REPO_ROOT / f"ai/gemini/agents_src/head_{dimension}.md"
+                generated = REPO_ROOT / f"ai/gemini/agents/pr-reviewer-{dimension}.md"
+                self.assertEqual(frontmatter_value(source, "model"), "gemini-4-neon")
+                self.assertEqual(frontmatter_value(generated, "model"), "gemini-4-neon")
+
+    def test_gemini_verifier_uses_neon(self):
+        source = REPO_ROOT / "ai/gemini/agents_src/pr_review_verify/head_verifier.md"
+        generated = REPO_ROOT / "ai/gemini/agents/pr-review-verifier.md"
+        self.assertEqual(frontmatter_value(source, "model"), "gemini-4-neon")
+        self.assertEqual(frontmatter_value(generated, "model"), "gemini-4-neon")
+
+    def test_gemini_config_audit_and_audit_fix_agents_use_neon(self):
+        for directory, roles in (
+            ("config_audit", ("ambiguity", "concise", "conflict", "default", "overlap", "patch")),
+            ("audit_fix", ("designer", "implementer", "considerer")),
+        ):
+            for role in roles:
+                with self.subTest(directory=directory, role=role):
+                    source = REPO_ROOT / f"ai/gemini/agents_src/{directory}/head_{role}.md"
+                    generated_prefix = "config-auditor" if directory == "config_audit" else "audit-fix"
+                    generated = REPO_ROOT / f"ai/gemini/agents/{generated_prefix}-{role}.md"
+                    self.assertEqual(frontmatter_value(source, "model"), "gemini-4-neon")
+                    self.assertEqual(frontmatter_value(generated, "model"), "gemini-4-neon")
 
     def test_codex_review_fix_agents_inherit_caller_model_and_effort(self):
         for role in ("designer", "implementer"):

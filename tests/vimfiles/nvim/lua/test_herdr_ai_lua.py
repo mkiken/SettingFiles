@@ -201,7 +201,7 @@ class HerdrAiTest(unittest.TestCase):
         expected = {
             "clo", "cls", "clf", "clh", "cloeh", "clseh", "cleh", "clmx",
             "cxs", "cxa", "cxt", "cxl", "cxeh", "cxteh", "cxmx",
-            "gmf", "gmp", "gmmx",
+            "gmh", "gmn", "gmc", "gmmx",
         }
         self.assertEqual(offered, expected)
 
@@ -216,7 +216,7 @@ class HerdrAiTest(unittest.TestCase):
         self.assertEqual(self.sent(), ["wX3:p9|sub/file.lua:12 "])
 
     def test_no_ai_pane_launch_keeps_selection_made_before_the_dialog(self):
-        self.run_nvim([pane(SELF_PANE, SELF_TAB, None, "/x")], "12GV8j<Space>at", pick_value="gmf", wait="sent")
+        self.run_nvim([pane(SELF_PANE, SELF_TAB, None, "/x")], "12GV8j<Space>at", pick_value="gmh", wait="sent")
         self.assertEqual(self.sent(), ["wX3:p9|sub/file.lua:12-20 "])
 
     def test_launch_failure_reports_error_and_does_not_send(self):

@@ -9,7 +9,7 @@ local AI_AGENTS = { claude = true, codex = true, gemini = true }
 M.launch_commands = {
   "clo", "cls", "clf", "clh", "cloeh", "clseh", "cleh", "clmx",
   "cxs", "cxa", "cxt", "cxl", "cxeh", "cxteh", "cxmx",
-  "gmf", "gmp", "gmmx",
+  "gmh", "gmn", "gmc", "gmmx",
 }
 
 local function herdr_bin()

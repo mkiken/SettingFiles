@@ -86,13 +86,19 @@ source {shlex.quote(str(GEMINI_ZSH))}
             ["gemini", "--approval-mode", "yolo", "--resume", "latest", "explain this"],
         )
 
-    def test_gmpr_selects_session_with_fzf_without_arguments(self):
-        result = self.run_command("gmpr")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            json.loads(result.stdout),
-            ["gemini", "--approval-mode", "yolo", "--model", "pro", "--resume", "2"],
-        )
+    def test_gmhr_gmnr_gmcr_select_session_with_fzf_without_arguments(self):
+        for cmd, expected_model in (
+            ("gmhr", "gemini-4-hydrogen"),
+            ("gmnr", "gemini-4-neon"),
+            ("gmcr", "gemini-4-carbon"),
+        ):
+            with self.subTest(cmd=cmd):
+                result = self.run_command(cmd)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    json.loads(result.stdout),
+                    ["gemini", "--approval-mode", "yolo", "--model", expected_model, "--resume", "2"],
+                )
 
     def test_gmr_does_nothing_when_fzf_cancelled(self):
         result = self.run_command("gmr", cancel_fzf=True)

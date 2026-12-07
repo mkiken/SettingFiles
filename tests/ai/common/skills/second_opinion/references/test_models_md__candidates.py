@@ -24,7 +24,7 @@ class SecondOpinionModelsTest(unittest.TestCase):
         self.assertIn("Gemini is unverified", self.text)
 
     def test_difficulty_defaults_name_a_model_and_effort_per_target(self):
-        for required in ("`gpt-6.2-sol` + `medium`", "`opus` + `high`", "`flash`", "`pro`"):
+        for required in ("`gpt-6.2-sol` + `medium`", "`opus` + `high`", "`gemini-4-hydrogen`", "`gemini-4-neon`", "`gemini-4-carbon`"):
             with self.subTest(required=required):
                 self.assertIn(required, self.text)
 

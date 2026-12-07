@@ -3,7 +3,7 @@
 # nvim の herdr_ai.lua から呼ばれ、元ペインの右に AI CLI のペインを作って起動する。
 # 起動したCLIが入力待ち(idle)になるまで待ち、成功時のみ新ペインIDをstdoutへ出す。
 # 引数: src_pane_id cwd command
-#   command は新ペインの対話zshで実行されるため、エイリアス/関数（clo, cxa, gmf 等）が使える。
+#   command は新ペインの対話zshで実行されるため、エイリアス/関数（clo, cxa, gmh 等）が使える。
 
 set -euo pipefail
 

@@ -9,7 +9,7 @@ tools:
   - list_directory
   - replace
   - write_file
-model: flash
+model: gemini-4-neon
 temperature: 0.1
 max_turns: 20
 ---

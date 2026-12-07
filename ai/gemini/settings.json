@@ -92,7 +92,7 @@
     "enabled": true
   },
   "model": {
-    "name": ""
+    "name": "gemini-4-hydrogen"
   },
   "output": {
     "format": "text"
