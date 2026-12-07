@@ -6,7 +6,11 @@
     "fileFiltering": {
       "enableRecursiveFileSearch": true,
       "respectGitIgnore": true
-    }
+    },
+    "fileName": [
+      "GEMINI.md",
+      "AGENTS.md"
+    ]
   },
   "experimental": {},
   "general": {
