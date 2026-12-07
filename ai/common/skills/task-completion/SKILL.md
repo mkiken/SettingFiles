@@ -36,6 +36,8 @@ Stage only the paths this session changed or created — explicit `git add <path
 - Re-check `git diff --cached --name-only`: if it lists paths you did not stage, unstage them (`git restore --staged <paths>` — note this touches a parallel session's staging) and commit with no pathspec; a pathspec-scoped commit captures working-tree content — including another session's unstaged edits and a rebuilt index blob — bypassing the partial index.
 - Skim `git diff --cached` hunk by hunk for any file touched elsewhere this session and confirm this session authored every hunk. A path check alone misses this: a parallel session's commit captures the whole working tree, including this session's unsaved edits to that file.
 
+Run push only after the commit call has returned successfully and `git log -1` shows the new commit; never batch commit and push in one parallel tool call.
+
 Perform the selected git action, then continue to PR Findings Handoff.
 
 ## PR Findings Handoff
