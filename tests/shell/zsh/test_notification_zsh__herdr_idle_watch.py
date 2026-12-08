@@ -132,6 +132,7 @@ class HerdrIdleWatchTestBase(unittest.TestCase):
                 "NOTIFY_SILENT": None,
                 "_DISABLE_NOTIFY_FOR_CURRENT_CMD": None,
                 "HERDR_BIN_PATH": None,
+                "AI_REVIEW_REPORT_SCRIPT": None,
             }
             if trap_herdr_bin:
                 overrides["HERDR_BIN_PATH"] = str(trap)
@@ -348,6 +349,19 @@ class HerdrIdleWatchLifecycleTest(HerdrIdleWatchTestBase):
 
 
 class HerdrIdleWatchSkipTest(HerdrIdleWatchTestBase):
+    def test_review_report_tab_does_not_start_watcher(self):
+        # 専用タブのコマンドにはスクリプト名ではなく環境変数が現れる。
+        out, calls, _ = self.run_script(
+            "_notification_preexec 'exec python3 \"$AI_REVIEW_REPORT_SCRIPT\" \"$AI_REVIEW_REPORT_RUN_DIR\" ${AI_REVIEW_REPORT_PORT:+--port} ${AI_REVIEW_REPORT_PORT:+$AI_REVIEW_REPORT_PORT}'\n"
+            "sleep 1.5\n"
+            'print -r -- "pid=[$_herdr_idle_watch_pid]"\n'
+            'print -r -- "pidfile=$([[ -f $pidfile ]] && echo yes || echo no)"\n',
+            env={"AI_REVIEW_REPORT_SCRIPT": "/tmp/serve_review_report.py"},
+        )
+        self.assertEqual(out["pid"], "[]")
+        self.assertEqual(out["pidfile"], "no")
+        self.assertEqual(calls, [])
+
     def test_watcher_is_not_started_when_out_of_scope(self):
         cases = [
             ("excluded command", "vim notes.txt", {}),
@@ -378,6 +392,7 @@ class HerdrIdleWatchSkipTest(HerdrIdleWatchTestBase):
             'print -r -- "has_pid=$([[ -n $_herdr_idle_watch_pid ]] && echo yes || echo no)"\n'
             'print -r -- "pidfile=$([[ -f $pidfile ]] && echo yes || echo no)"\n'
             "_notification_precmd\n",
+            env={"AI_REVIEW_REPORT_SCRIPT": ""},
         )
         self.assertEqual(out["has_pid"], "yes")
         self.assertEqual(out["pidfile"], "yes")
