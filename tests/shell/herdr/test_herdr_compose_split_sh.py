@@ -87,6 +87,18 @@ class TestHerdrComposeLaunch(unittest.TestCase):
         self.assertEqual(len(edit_runs), 1)
         self.assertIn("herdr-compose-split.sh --edit w1:p1; exit", edit_runs[0])
 
+    def test_splits_down_and_runs_edit_mode_for_source_pane(self):
+        r = run_compose(["down"])
+        self.assertEqual(r["result"].returncode, 0, r["result"].stderr)
+        self.assertIn("pane split --pane w1:p1 --direction down --ratio 0.5 --focus", r["calls"])
+        self.assertIn("herdr-compose-split.sh --edit w1:p1; exit", r["runs"][-1])
+
+    def test_invalid_direction_exits_2_without_calling_herdr(self):
+        r = run_compose(["left"])
+        self.assertEqual(r["result"].returncode, 2)
+        self.assertEqual(r["calls"], [])
+        self.assertEqual(r["runs"], [])
+
     def test_empty_active_pane_id_exits_2_without_calling_herdr(self):
         r = run_compose([], active_pane_id="")
         self.assertEqual(r["result"].returncode, 2)

@@ -1,10 +1,10 @@
 #!/bin/bash
 
-# Herdrで現在ペインを右に分割してnvimを開き、:wq時に本文を元ペインの入力欄へ送る。
-# config.tomlのprefix+eから呼ばれる。AI CLI(Claude Code/Codex)はCtrl-Gの外部エディタ起動中に
+# Herdrで現在ペインを分割してnvimを開き、:wq時に本文を元ペインの入力欄へ送る。
+# config.tomlのprefix+e / prefix+shift+eから呼ばれる。AI CLI(Claude Code/Codex)はCtrl-Gの外部エディタ起動中に
 # 自分の画面を消すため、会話を見ながら書くには元ペインを生かしたままにする必要がある。
 # 本文はbracketed pasteで送るので改行では送信されず、Enterは送らない。
-# 引数: なし(分割して編集ペインを起動) | --edit <送信先pane_id>(編集ペイン内で実行)
+# 引数: [right|down](分割して編集ペインを起動) | --edit <送信先pane_id>(編集ペイン内で実行)
 
 set -uo pipefail
 
@@ -53,7 +53,13 @@ if [[ -z "$src" ]]; then
   exit 2
 fi
 
-out=$(herdr pane split --pane "$src" --direction right --ratio 0.5 --focus) || {
+direction="${1:-right}"
+if [[ "$direction" != "right" && "$direction" != "down" ]]; then
+  echo "herdr compose: direction must be right or down" >&2
+  exit 2
+fi
+
+out=$(herdr pane split --pane "$src" --direction "$direction" --ratio 0.5 --focus) || {
   echo "herdr compose: pane splitに失敗しました" >&2
   exit 1
 }
