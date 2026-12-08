@@ -87,8 +87,8 @@ function setup_codex_hooks_json() {
 }
 
 function setup_codex_regular_file_agents() {
-  # Symlinked config-audit, audit-fix, and review-fix designer startup failed with
-  # "Too many levels of symbolic links". Keep these families as regular TOML files.
+  # Symlinked Codex agent startup can fail with "Too many levels of symbolic links".
+  # Keep all generated agent families as regular TOML files.
   python3 - "${Repo}ai/codex/agents" "$HOME/.codex/agents" <<'PYTHON'
 import os
 from pathlib import Path
@@ -97,16 +97,42 @@ import tempfile
 import tomllib
 
 source_dir, dest_dir = map(Path, sys.argv[1:])
-roles = {f"config_auditor_{dimension}": "config_audit"
-         for dimension in ("default", "conflict", "overlap", "patch", "ambiguity", "concise")}
-roles.update({f"audit_fix_{role}": "audit_fix" for role in ("designer", "implementer", "considerer")})
-roles.update({f"review_fix_{role}": "review_fix" for role in ("designer", "implementer")})
+roles = {
+    f"config_auditor_{dimension}": (
+        "# GENERATED FILE - do not edit. Sources: ai/common/config_audit_subagents/, "
+        "ai/codex/agents_src/config_audit/. Regen: mac/updates/codex.sh."
+    )
+    for dimension in ("default", "conflict", "overlap", "patch", "ambiguity", "concise")
+}
+roles.update({
+    f"audit_fix_{role}": (
+        "# GENERATED FILE - do not edit. Sources: ai/common/audit_fix_subagents/, "
+        "ai/codex/agents_src/audit_fix/. Regen: mac/updates/codex.sh."
+    )
+    for role in ("designer", "implementer", "considerer")
+})
+roles.update({
+    f"review_fix_{role}": (
+        "# GENERATED FILE - do not edit. Sources: ai/common/review_fix_subagents/, "
+        "ai/codex/agents_src/review_fix/. Regen: mac/updates/codex.sh."
+    )
+    for role in ("designer", "implementer")
+})
+roles.update({
+    f"pr_reviewer_{dimension}": (
+        "# GENERATED FILE - do not edit. Sources: ai/common/pr_review_subagents/, "
+        "ai/codex/agents_src/. Regen: mac/updates/codex.sh."
+    )
+    for dimension in ("bugs", "claims", "design", "history", "performance", "security", "tests")
+})
+roles["pr_review_verifier"] = (
+    "# GENERATED FILE - do not edit. Sources: ai/common/pr_review_subagents/verifier_core.md, "
+    "ai/codex/agents_src/pr_review_verify/. Regen: mac/updates/codex.sh."
+)
 pending = []
 try:
     # Validate every source and destination before replacing any role.
-    for role, family in roles.items():
-        notice = (f"# GENERATED FILE - do not edit. Sources: ai/common/{family}_subagents/, "
-                  f"ai/codex/agents_src/{family}/. Regen: mac/updates/codex.sh.")
+    for role, notice in roles.items():
         source = source_dir / f"{role}.toml"
         destination = dest_dir / source.name
         content = source.read_bytes()

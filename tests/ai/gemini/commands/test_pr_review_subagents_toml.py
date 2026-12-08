@@ -60,6 +60,10 @@ class PrReviewSubagentsTomlIncrementalTest(unittest.TestCase):
         self.assertIn("git merge-base --is-ancestor", self.pr_review_subagents)
         self.assertIn("compare/<PREV_OID>...<headRefOid>", self.pr_review_subagents)
 
+    def test_has_no_command_substitution_and_forbids_generalist_fallback(self):
+        self.assertNotIn("$(", self.pr_review_subagents)
+        self.assertIn("do NOT fall back to **generalist**", self.pr_review_subagents)
+
 
 if __name__ == "__main__":
     unittest.main()

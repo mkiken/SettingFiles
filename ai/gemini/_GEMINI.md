@@ -30,3 +30,15 @@ If `AI_REVIEW_OUTPUT_FILE` is set and recovery failed, write the failure to that
 # Planning & Approval
 
 - When asking the user for plan approval, agreement, or feedback (such as invoking `ask_user`), **you MUST always output the full markdown content of the plan in the same message**; never ask without displaying the complete plan.
+
+# Shell Commands
+
+`run_shell_command` blocks command substitution syntax (`$(...)`, backticks `` `...` ``, `<(...)`, `>(...)`) anywhere in the command string, including inside quotes and heredocs. Never pass it even when shared `common/` docs show `$()` in bash examples:
+
+- Split dependent commands into sequential calls and substitute literal values.
+- Use `python3 -B -` (stdin heredoc) for multi-step logic, or `write_file` a script to the session scratchpad and execute it by path.
+
+# Context & Tool Efficiency
+
+- **Large files**: Do not read large index, catalog, or generated files (over ~300 lines, e.g., `index.md`) wholesale with `read_file`. Search with `grep_search` first and read only the matching line ranges.
+- **Existing scripts**: When repository instructions or skills (`AGENTS.md`, `docs/`, `.agents/skills/`) specify an existing helper script, runner, or result contract, use those existing tools and read their contract before writing ad-hoc scripts from scratch.

@@ -77,6 +77,27 @@ class GeminiEntrypointSkeletonTest(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, self.gemini_md)
 
+    def test_shell_commands_forbid_command_substitution_syntax(self):
+        for required in (
+            "# Shell Commands",
+            "`$(...)`",
+            "backticks",
+            "`<(...)`",
+            "`>(...)`",
+            "python3 -B -",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, self.gemini_md)
+
+    def test_context_and_tool_efficiency_rules_present(self):
+        for required in (
+            "# Context & Tool Efficiency",
+            "grep_search",
+            "use those existing tools",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, self.gemini_md)
+
 
 if __name__ == "__main__":
     unittest.main()

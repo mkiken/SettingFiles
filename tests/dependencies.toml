@@ -16,13 +16,13 @@
 "ai/gemini/agents_src/head_performance.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
 "ai/gemini/agents_src/head_security.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
 "ai/gemini/agents_src/head_tests.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/pr-reviewer-bugs.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/pr-reviewer-claims.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/pr-reviewer-design.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/pr-reviewer-history.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/pr-reviewer-performance.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/pr-reviewer-security.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/pr-reviewer-tests.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
+"ai/gemini/agents/pr-reviewer-bugs.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/pr-reviewer-claims.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/pr-reviewer-design.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/pr-reviewer-history.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/pr-reviewer-performance.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/pr-reviewer-security.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/pr-reviewer-tests.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
 "ai/gemini/agents_src/pr_review_verify/head_verifier.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
 "ai/gemini/agents_src/config_audit/head_ambiguity.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
 "ai/gemini/agents_src/config_audit/head_concise.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
@@ -30,17 +30,17 @@
 "ai/gemini/agents_src/config_audit/head_default.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
 "ai/gemini/agents_src/config_audit/head_overlap.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
 "ai/gemini/agents_src/config_audit/head_patch.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/config-auditor-ambiguity.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/config-auditor-concise.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/config-auditor-conflict.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/config-auditor-default.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/config-auditor-overlap.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/gemini/agents/config-auditor-patch.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
+"ai/gemini/agents/config-auditor-ambiguity.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/config-auditor-concise.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/config-auditor-conflict.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/config-auditor-default.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/config-auditor-overlap.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/config-auditor-patch.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
 "ai/gemini/agents_src/audit_fix/head_considerer.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py"]
 "ai/gemini/agents_src/audit_fix/head_designer.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py"]
 "ai/gemini/agents_src/audit_fix/head_implementer.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py"]
-"ai/gemini/agents/audit-fix-considerer.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py"]
-"ai/gemini/agents/audit-fix-implementer.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py"]
+"ai/gemini/agents/audit-fix-considerer.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
+"ai/gemini/agents/audit-fix-implementer.md" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py", "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py"]
 
 # Herdr setup tests source these shell startup components directly.
 "shell/zsh/auto_multiplexer.zsh" = ["tests/mac/scripts/test_herdr_sh__herdr_setup.py"]
@@ -197,6 +197,7 @@
 "ai/gemini/agents/audit-fix-designer.md" = [
   "tests/ai/common/audit_fix_subagents/test_designer_core_md__audit_fix_agent_generation.py",
   "tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py",
+  "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py",
 ]
 
 "ai/claude/skills/audit-fix/SKILL.md" = [
@@ -274,11 +275,13 @@
 "ai/gemini/commands/pr-review-subagents.toml" = [
   "tests/ai/common/test_pr_review_scope_md__review_guide_and_incremental.py",
   "tests/ai/common/test_pr_review_verify_md__adapters.py",
+  "tests/ai/gemini/commands/test_pr_review_subagents_toml.py",
 ]
 
 "ai/gemini/commands/pr-review.toml" = [
   "tests/ai/common/test_pr_review_scope_md__review_guide_and_incremental.py",
   "tests/ai/common/test_pr_review_verify_md__adapters.py",
+  "tests/ai/gemini/commands/test_pr_review_toml.py",
 ]
 
 "shell/zsh/alias/ai/claude.zsh" = [
@@ -505,17 +508,18 @@
 "ai/codex/agents_src/head_performance.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
 "ai/codex/agents_src/head_security.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
 "ai/codex/agents_src/head_tests.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/codex/agents/pr_reviewer_bugs.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/codex/agents/pr_reviewer_claims.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/codex/agents/pr_reviewer_design.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/codex/agents/pr_reviewer_history.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/codex/agents/pr_reviewer_performance.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/codex/agents/pr_reviewer_security.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
-"ai/codex/agents/pr_reviewer_tests.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py"]
+"ai/codex/agents/pr_reviewer_bugs.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_codex_sh__config_auditor_agents.py"]
+"ai/codex/agents/pr_reviewer_claims.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_codex_sh__config_auditor_agents.py"]
+"ai/codex/agents/pr_reviewer_design.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_codex_sh__config_auditor_agents.py"]
+"ai/codex/agents/pr_reviewer_history.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_codex_sh__config_auditor_agents.py"]
+"ai/codex/agents/pr_reviewer_performance.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_codex_sh__config_auditor_agents.py"]
+"ai/codex/agents/pr_reviewer_security.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_codex_sh__config_auditor_agents.py"]
+"ai/codex/agents/pr_reviewer_tests.toml" = ["tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py", "tests/mac/scripts/ai/test_codex_sh__config_auditor_agents.py"]
 
 "ai/codex/agents/pr_review_verifier.toml" = [
   "tests/ai/common/test_pr_review_verify_md__adapters.py",
   "tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py",
+  "tests/mac/scripts/ai/test_codex_sh__config_auditor_agents.py",
 ]
 
 "ai/codex/skills/pr-review-subagents/SKILL.md" = [
@@ -531,6 +535,7 @@
 "ai/gemini/agents/pr-review-verifier.md" = [
   "tests/ai/common/test_pr_review_verify_md__adapters.py",
   "tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py",
+  "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py",
 ]
 
 "ai/claude/agents_src/pr_review_verify/head_verifier.md" = [
@@ -572,6 +577,7 @@
 "ai/gemini/_GEMINI.md" = [
   "tests/ai/common/test_genshijin_activate_md__genshijin_prompt_integration.py",
   "tests/ai/common/test_prompt_base_md__always_on_skill_pointers.py",
+  "tests/ai/gemini/test_gemini_md__entrypoint_skeleton.py",
 ]
 
 "ai/gemini/skills/fact-based/SKILL.md" = [
@@ -611,12 +617,14 @@
 ]
 
 "mac/initialization/ai/gemini.sh" = [
+  "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py",
   "tests/shell/zsh/alias/test_notification_zsh__notification_suppression.py",
   "tests/shell/zsh/alias/ai/test_gemini_zsh__cli_version_pin.py",
 ]
 
 "mac/updates/gemini.sh" = [
   "tests/ai/common/test_genshijin_activate_md__genshijin_prompt_integration.py",
+  "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py",
   "tests/mac/test_update__context_mode_setup.py",
   "tests/shell/zsh/alias/test_notification_zsh__notification_suppression.py",
   "tests/shell/zsh/alias/ai/test_gemini_zsh__cli_version_pin.py",
@@ -805,6 +813,7 @@
 ]
 
 "mac/scripts/ai/gemini.sh" = [
+  "tests/mac/scripts/ai/test_gemini_sh__regular_file_agents.py",
   "tests/mac/test_update__context_mode_setup.py",
 ]
 

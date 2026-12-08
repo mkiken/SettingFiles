@@ -54,8 +54,11 @@ generate_config_auditor_agents gemini
 # audit-fix の設計/実装サブエージェント定義を共有フラグメントから生成（編集は ai/common/audit_fix_subagents/ と ai/gemini/agents_src/audit_fix/ へ）
 generate_audit_fix_agents gemini
 
+# agents は Gemini CLI が symlink を無視するため実ファイルとして配置する
+setup_gemini_regular_file_agents || exit 1
+
 # commands,hooksなどはディレクトリ内のファイルをシンボリックリンク
-for item in agents commands hooks policies; do
+for item in commands hooks policies; do
   mkdir -p ~/.gemini/${item}
   for file in "${Repo}ai/gemini/${item}"/*; do
     if [[ "$(basename "$file")" == test_*.py ]]; then

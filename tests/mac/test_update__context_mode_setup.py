@@ -122,7 +122,7 @@ class ContextModeSetupTest(unittest.TestCase):
             "mac/scripts/ai/gemini.sh": (
                 "setup_gemini_rtk",
                 "setup_gemini_superpowers",
-
+                "setup_gemini_regular_file_agents",
             ),
             "mac/scripts/ai/codex.sh": (
                 "setup_codex_rtk",
@@ -166,11 +166,11 @@ class ContextModeSetupTest(unittest.TestCase):
             ),
             "mac/initialization/ai/gemini.sh": (
                 'source "${Repo}mac/scripts/ai/gemini.sh"',
-                ("setup_gemini_superpowers", "setup_gemini_rtk"),
+                ("setup_gemini_regular_file_agents", "setup_gemini_superpowers", "setup_gemini_rtk"),
             ),
             "mac/updates/gemini.sh": (
                 'source "${Repo}mac/scripts/ai/gemini.sh"',
-                ("setup_gemini_superpowers", "setup_gemini_rtk"),
+                ("setup_gemini_regular_file_agents", "setup_gemini_superpowers", "setup_gemini_rtk"),
             ),
             "mac/initialization/ai/codex.sh": (
                 'source "${Repo}mac/scripts/ai/codex.sh"',

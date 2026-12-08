@@ -49,13 +49,13 @@ generate_review_fix_agents
 # audit-fix の設計/実装サブエージェント定義を共有フラグメントから生成（編集は ai/common/audit_fix_subagents/ と ai/codex/agents_src/audit_fix/ へ）
 generate_audit_fix_agents codex
 
-# config-audit、audit-fix、review-fix の agents は実ファイル、ほかはシンボリックリンク
+# 生成エージェント全ファミリは実ファイル、ほかはシンボリックリンク
 agents_dest=~/.codex/agents
 mkdir -p "$agents_dest"
 setup_codex_regular_file_agents || return 1
 for file in "${Repo}ai/codex/agents"/*; do
   case "${file:t}" in
-    config_auditor_(default|conflict|overlap|patch|ambiguity|concise).toml|audit_fix_(designer|implementer|considerer).toml|review_fix_(designer|implementer).toml) continue ;;
+    config_auditor_(default|conflict|overlap|patch|ambiguity|concise).toml|audit_fix_(designer|implementer|considerer).toml|review_fix_(designer|implementer).toml|pr_reviewer_(bugs|claims|design|history|performance|security|tests).toml|pr_review_verifier.toml) continue ;;
   esac
   if [[ -f "$file" ]]; then
     make_symlink "$file" "${agents_dest}/$(basename "$file")"

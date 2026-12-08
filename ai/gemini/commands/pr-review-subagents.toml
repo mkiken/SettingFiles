@@ -20,8 +20,11 @@ git branch --show-current
 git rev-parse HEAD
 bash ~/.config/ai-pr/bin/fetch_existing_comments.sh <PR_NUMBER>
 printenv AI_REVIEW_OUTPUT_FILE || true
-gh api repos/{owner}/{repo}/pulls/<PR_NUMBER>/reviews --jq '[.[] | select(.user.login == "'$(gh api user --jq .login 2>/dev/null)'") | .commit_id] | last // empty'
+gh api user --jq .login
+gh api repos/{owner}/{repo}/pulls/<PR_NUMBER>/reviews --jq '[.[] | select(.user.login == "<MY_LOGIN>") | .commit_id] | last // empty'
 ```
+
+Run `gh api user --jq .login` first and substitute its literal stdout string for `<MY_LOGIN>` in the `reviews` query (never use command substitution in `run_shell_command`).
 
 Local mode requires the current branch to match `headRefName`, local HEAD to match `headRefOid`, and `git cat-file -e <baseRefOid>^{commit}` to succeed. Otherwise use remote mode and inspect `headRefOid`, never local files.
 
@@ -55,7 +58,7 @@ Invoke all seven with `wait_for_previous=false`:
 6. **pr-reviewer-performance** — パフォーマンス
 7. **pr-reviewer-claims** — 主張検証（PR説明・コミットメッセージと実装の乖離）
 
-For the adversarial verification stage in the core below, the verifier agent is **pr-review-verifier**: invoke it once with `wait_for_previous=true` and exactly the payload the core specifies, only when findings exist.
+For the adversarial verification stage in the core below, the verifier agent is **pr-review-verifier**: invoke it once with `wait_for_previous=true` and exactly the payload the core specifies, only when findings exist. If **pr-review-verifier** is unavailable or fails to load, do NOT fall back to **generalist** — run the verification protocol inline as specified in the core rules.
 
 !{cat ~/.gemini/common/pr_review_subagents/orchestrator_core.md}
 
