@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from support import REPO_ROOT
@@ -16,15 +17,24 @@ class SecondOpinionModelsTest(unittest.TestCase):
             with self.subTest(row_start=row_start):
                 self.assertIn(row_start, self.text)
 
-    def test_gemini_effort_is_marked_unsettable(self):
+    def test_gemini_aliases_match_candidates_and_efforts(self):
         gemini_row = next(line for line in self.text.splitlines() if line.startswith("| gemini |"))
-        self.assertIn("not settable", gemini_row)
-
-    def test_gemini_is_marked_unverified(self):
-        self.assertIn("Gemini is unverified", self.text)
+        aliases = json.loads((REPO_ROOT / "ai/gemini/settings.json").read_text())["modelConfigs"]["customAliases"]
+        for model in ("hydrogen", "neon", "carbon"):
+            self.assertIn(f"`gemini-4-{model}`", gemini_row)
+            for effort in ("low", "medium", "high"):
+                self.assertIn(f"`{effort}`", gemini_row)
+                alias = aliases[f"second-opinion-gemini-4-{model}-{effort}"]
+                self.assertEqual(alias, {
+                    "extends": "chat-base",
+                    "modelConfig": {
+                        "model": f"gemini-4-{model}",
+                        "generateContentConfig": {"thinkingConfig": {"thinkingLevel": effort.upper()}},
+                    },
+                })
 
     def test_difficulty_defaults_name_a_model_and_effort_per_target(self):
-        for required in ("`gpt-6.2-sol` + `medium`", "`opus` + `high`", "`gemini-4-hydrogen`", "`gemini-4-neon`", "`gemini-4-carbon`"):
+        for required in ("`gpt-6.2-sol` + `medium`", "`opus` + `high`", "`gemini-4-hydrogen` + `medium`", "`gemini-4-neon` + `high`", "`gemini-4-carbon` + `high`"):
             with self.subTest(required=required):
                 self.assertIn(required, self.text)
 

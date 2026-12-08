@@ -27,12 +27,25 @@ class SecondOpinionSkillContractTest(unittest.TestCase):
     def test_model_and_effort_are_always_explicit(self):
         for required in (
             "always pass both explicitly",
-            "never rely on a CLI default",
             "-m <model>",
             "--model <model>",
             "--effort <level>",
             'model_reasoning_effort="<e>"',
-            "Gemini has no effort setting",
+            "second-opinion-<model>-<effort>",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, self.body)
+
+    def test_gemini_selection_and_launch_gate(self):
+        for required in (
+            "`Run proposal`, `Change`, and `Cancel`",
+            "select each target's model and effort separately",
+            "confirm the resulting combinations before launching",
+            "await approval of the whole set",
+            "ask the user to choose again and hold the launch",
+            "raw model ID with CLI-default effort",
+            "if missing or mismatched, explain and stop",
+            "--approval-mode plan -m <approved-alias-or-custom-model> --resume <id>",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, self.body)

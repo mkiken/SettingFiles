@@ -139,5 +139,108 @@
     "showStatusInTitle": true,
     "theme": "Dracula",
     "useAlternateBuffer": false
+  },
+  "modelConfigs": {
+    "customAliases": {
+      "second-opinion-gemini-4-hydrogen-low": {
+        "extends": "chat-base",
+        "modelConfig": {
+          "model": "gemini-4-hydrogen",
+          "generateContentConfig": {
+            "thinkingConfig": {
+              "thinkingLevel": "LOW"
+            }
+          }
+        }
+      },
+      "second-opinion-gemini-4-hydrogen-medium": {
+        "extends": "chat-base",
+        "modelConfig": {
+          "model": "gemini-4-hydrogen",
+          "generateContentConfig": {
+            "thinkingConfig": {
+              "thinkingLevel": "MEDIUM"
+            }
+          }
+        }
+      },
+      "second-opinion-gemini-4-hydrogen-high": {
+        "extends": "chat-base",
+        "modelConfig": {
+          "model": "gemini-4-hydrogen",
+          "generateContentConfig": {
+            "thinkingConfig": {
+              "thinkingLevel": "HIGH"
+            }
+          }
+        }
+      },
+      "second-opinion-gemini-4-neon-low": {
+        "extends": "chat-base",
+        "modelConfig": {
+          "model": "gemini-4-neon",
+          "generateContentConfig": {
+            "thinkingConfig": {
+              "thinkingLevel": "LOW"
+            }
+          }
+        }
+      },
+      "second-opinion-gemini-4-neon-medium": {
+        "extends": "chat-base",
+        "modelConfig": {
+          "model": "gemini-4-neon",
+          "generateContentConfig": {
+            "thinkingConfig": {
+              "thinkingLevel": "MEDIUM"
+            }
+          }
+        }
+      },
+      "second-opinion-gemini-4-neon-high": {
+        "extends": "chat-base",
+        "modelConfig": {
+          "model": "gemini-4-neon",
+          "generateContentConfig": {
+            "thinkingConfig": {
+              "thinkingLevel": "HIGH"
+            }
+          }
+        }
+      },
+      "second-opinion-gemini-4-carbon-low": {
+        "extends": "chat-base",
+        "modelConfig": {
+          "model": "gemini-4-carbon",
+          "generateContentConfig": {
+            "thinkingConfig": {
+              "thinkingLevel": "LOW"
+            }
+          }
+        }
+      },
+      "second-opinion-gemini-4-carbon-medium": {
+        "extends": "chat-base",
+        "modelConfig": {
+          "model": "gemini-4-carbon",
+          "generateContentConfig": {
+            "thinkingConfig": {
+              "thinkingLevel": "MEDIUM"
+            }
+          }
+        }
+      },
+      "second-opinion-gemini-4-carbon-high": {
+        "extends": "chat-base",
+        "modelConfig": {
+          "model": "gemini-4-carbon",
+          "generateContentConfig": {
+            "thinkingConfig": {
+              "thinkingLevel": "HIGH"
+            }
+          }
+        }
+      }
+    }
   }
 }

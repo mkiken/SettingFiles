@@ -21,7 +21,11 @@ When the user invoked this skill, go straight to the model/effort check below. W
 
 Ask through the platform's confirmation mechanism and run no CLI until the answer arrives. The confirmation shows: target(s), role, independent or critique, foreground or background, the reason, and for each target the proposed model and effort.
 
-Model and effort change answer quality and cost a lot, so always pass both explicitly; never rely on a CLI default. Read `references/models.md` for the candidates and difficulty-based defaults. If `--model` or `--effort` is missing, propose values in this same confirmation, even for a user-invoked run. Gemini has no effort setting: pass the model only and show "effort: not settable" in the confirmation.
+Model and effort change answer quality and cost a lot, so always pass both explicitly except for the Gemini custom-model case below. Read `references/models.md` for candidates and difficulty-based defaults; reflect supplied `--model` and `--effort` in the proposal, filling missing values from the defaults. State the assumed difficulty and reason.
+
+Offer `Run proposal`, `Change`, and `Cancel`. For `Change`, let the user select each target's model and effort separately, then confirm the resulting combinations before launching. Cancel stops. For several targets, await approval of the whole set before starting any CLI.
+
+For Gemini, the three listed models support `low`, `medium`, and `high` through the matching `second-opinion-<model>-<effort>` alias in `modelConfigs.customAliases`. Check that the alias exists and specifies the approved model and thinking level before launching; if missing or mismatched, explain and stop. If an explicitly supplied combination is unsupported, ask the user to choose again and hold the launch. An explicitly supplied model outside the three candidates may instead be passed as its raw model ID with CLI-default effort; show that default in the confirmation. Do not silently ignore an explicitly supplied effort for a custom model: ask the user to choose a supported combination or explicitly accept CLI-default effort.
 
 ## 2. Gather context
 
@@ -40,7 +44,7 @@ Pick a session ID before the run so the conversation can be resumed. Pass the br
 | target | command | model | effort | session |
 |---|---|---|---|---|
 | codex | `codex exec -s read-only --skip-git-repo-check --json -o <answer_file> -` | `-m <model>` | `-c 'model_reasoning_effort="<e>"'` | `thread_id` in the first `--json` event on stdout |
-| gemini | `gemini -p "Follow the instructions on stdin." --approval-mode plan` | `-m <model>` | not settable | `--session-id <uuid>` (unverified) |
+| gemini | `gemini -p "Follow the instructions on stdin." --approval-mode plan` | `-m <approved-alias-or-custom-model>` | encoded in alias; custom model uses CLI default | `--session-id <uuid>` |
 | claude | `claude -p --permission-mode plan` | `--model <model>` | `--effort <level>` | `--session-id <uuid>` |
 
 - Codex writes its final message only to `<answer_file>`; stdout carries the JSON events. For claude and gemini, stdout is the answer.
@@ -56,7 +60,7 @@ If the answer ends with a `## Context request`, collect the requested artifacts 
 
 - claude: `claude -p --permission-mode plan --model <model> --effort <level> --resume <id>`
 - codex: `codex exec resume <id> --skip-git-repo-check -c 'sandbox_mode="read-only"' -m <model> -c 'model_reasoning_effort="<e>"' -o <answer_file> -` (`resume` takes no `-s`)
-- gemini: `--resume` (unverified)
+- gemini: `gemini -p "Follow the instructions on stdin." --approval-mode plan -m <approved-alias-or-custom-model> --resume <id>`
 
 Ask for more only once per target. If a request remains after the follow-up, report it as unresolved. If the session ID is missing or resuming fails, say so and start a fresh call that includes the previous answer.
 
