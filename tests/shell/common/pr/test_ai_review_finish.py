@@ -1,4 +1,9 @@
 import json
+import os
+import pty
+import select
+import signal
+import time
 import subprocess
 import tempfile
 import threading
@@ -140,6 +145,63 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(thread.is_alive(), "shutdownでサーバーが止まる")
         self.assertFalse(self.worktree.exists())
+
+    def handoff_run(self):
+        cache = self.main.parent / "cache"
+        env = dict(self.env, AI_REVIEW_CACHE_ROOT=str(cache), AI_REVIEW_RUN_ID="20261208-0001")
+        create = SCRIPT.parent / "ai_review_run_dir.sh"
+        def run(*args):
+            return subprocess.run(["bash", str(create), *args], cwd=self.main,
+                                  env=env, check=True, capture_output=True, text=True).stdout.strip()
+        source = Path(run("123"))
+        (self.run_dir / "temp_worktree").rename(source / "temp_worktree")
+        env["AI_REVIEW_RUN_ID"] = "20261208-0002"
+        self.run_dir = Path(run("123", "--from-run", str(source)))
+        self.write_json("merged.json", {"items": [{"id": 1}, {"id": 2}]})
+        self.write_state({1: "dismiss", 2: "dismiss"})
+        (self.run_dir / "report.html").write_text("report")
+
+    def test_handoff_finish_checks_clean_dirty_and_unpushed(self):
+        self.handoff_run()
+        self.assert_check(0)
+        dirty = self.worktree / "dirty.txt"
+        dirty.write_text("x")
+        self.assert_check(4, "未コミット")
+        self.git(self.worktree, "add", "dirty.txt")
+        self.git(self.worktree, "commit", "-q", "-m", "local")
+        self.assert_check(4, "未push")
+
+    def test_handoff_ctrl_c_prompts_and_respects_answer(self):
+        self.handoff_run()
+        for answer in ("n", "y"):
+            master, slave = pty.openpty()
+            proc = subprocess.Popen(
+                ["python3", "-I", str(SCRIPT.parent / "serve_review_report.py"), str(self.run_dir)],
+                stdin=slave, stdout=slave, stderr=slave, env=self.env, start_new_session=True,
+            )
+            os.close(slave)
+            try:
+                output = b""
+                deadline = time.monotonic() + 10
+                while b"http://" not in output and time.monotonic() < deadline:
+                    if select.select([master], [], [], 1)[0]:
+                        output += os.read(master, 4096)
+                self.assertIn(b"http://", output)
+                os.kill(proc.pid, signal.SIGINT)
+                while b"[y/N]" not in output and time.monotonic() < deadline:
+                    if select.select([master], [], [], 1)[0]:
+                        output += os.read(master, 4096)
+                self.assertIn(str(self.worktree).encode(), output)
+                self.assertIn(b"[y/N]", output)
+                os.write(master, (answer + "\n").encode())
+                self.assertEqual(proc.wait(timeout=10), 0)
+                self.assertEqual(self.worktree.exists(), answer == "n")
+                self.assertEqual((self.run_dir / "temp_worktree").exists(), answer == "n")
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+                os.close(master)
 
     def test_bad_arguments(self):
         result = subprocess.run(["python3", "-I", str(SCRIPT)], capture_output=True, text=True)

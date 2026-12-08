@@ -69,7 +69,8 @@ class SelfReviewContractTest(unittest.TestCase):
         for contract in (
             "--from-run <RUN_DIR>", "<RUN_DIR>/self_fix",
             "only completed repairs leave the remaining set",
-            "Leave the original RUN_DIR unchanged",
+            "--from-run <RUN_DIR>`; it validates ownership",
+            "record moves to the new run",
         ):
             self.assertIn(contract, text)
 

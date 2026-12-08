@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from support import REPO_ROOT
+from support import REPO_ROOT, sanitized_env
 SCRIPT = REPO_ROOT / "shell" / "common" / "pr" / "ai_review_run_dir.sh"
 
 
@@ -40,8 +40,7 @@ class AiReviewRunDirTest(unittest.TestCase):
             ["git", "remote", "add", "origin", remote],
             cwd=self.work, check=True,
         )
-        env = dict(
-            os.environ,
+        env = sanitized_env(
             PATH=f"{self.bin}:{os.environ['PATH']}",
             AI_REVIEW_CACHE_ROOT=str(self.cache),
             AI_REVIEW_RUN_ID=run_id,
@@ -70,9 +69,9 @@ class AiReviewRunDirTest(unittest.TestCase):
             ("https://github.com/owner/repo", "owner__repo"),
             ("ssh://git@github.com/owner/repo.git", "owner__repo"),
         ]
-        for remote, expected in cases:
+        for index, (remote, expected) in enumerate(cases):
             with self.subTest(remote=remote):
-                result = self.run_script("7", remote=remote)
+                result = self.run_script("7", remote=remote, run_id=f"20260726-{index:04d}")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn(f"/{expected}/pr-7/", result.stdout)
 
@@ -104,6 +103,70 @@ class AiReviewRunDirTest(unittest.TestCase):
                 if expected_trashed:
                     # 最古のランから順にtrashされる
                     self.assertTrue(trashed[0].endswith("20260726-0000"))
+
+    def test_handoff_moves_marker_and_preserves_results(self):
+        source = Path(self.run_script("123", run_id="20260726-0001").stdout.strip())
+        (source / "temp_worktree").write_text("/tmp/example worktree\nfeature\n")
+        (source / "codex.md").write_text("findings")
+        result = self.run_script("123", "--from-run", str(source), run_id="20260726-0002")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        target = Path(result.stdout.strip())
+        self.assertEqual((target / "temp_worktree").read_text(), "/tmp/example worktree\nfeature\n")
+        self.assertFalse((source / "temp_worktree").exists())
+        self.assertEqual((source / "codex.md").read_text(), "findings")
+
+    def test_handoff_without_marker_and_other_pr_rejected(self):
+        source = Path(self.run_script("123", run_id="20260726-0001").stdout.strip())
+        result = self.run_script("123", "--from-run", str(source), run_id="20260726-0002")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.run_script("124", "--from-run", str(source), run_id="20260726-0003")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.cache / "owner__repo" / "pr-124" / "latest").exists())
+
+    def test_collision_preserves_marker_and_latest(self):
+        source = Path(self.run_script("123", run_id="20260726-0001").stdout.strip())
+        (source / "temp_worktree").write_text("/tmp/example\nbranch\n")
+        result = self.run_script("123", "--from-run", str(source), run_id="20260726-0001")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue((source / "temp_worktree").exists())
+        self.assertEqual(os.readlink(source.parent / "latest"), source.name)
+
+    def test_retention_preserves_source_and_marked_runs(self):
+        source = Path(self.run_script("123", run_id="20260726-0000").stdout.strip())
+        (source / "temp_worktree").write_text("/tmp/a\na\n")
+        other = Path(self.run_script("123", run_id="20260726-0001").stdout.strip())
+        (other / "temp_worktree").write_text("/tmp/b\nb\n")
+        for i in range(2, 6):
+            self.run_script("123", run_id=f"20260726-{i:04d}")
+        result = self.run_script("123", "--from-run", str(source), run_id="20260726-0006")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(source.is_dir())
+        self.assertTrue((other / "temp_worktree").exists())
+        self.assertTrue((Path(result.stdout.strip()) / "temp_worktree").exists())
+
+    def test_move_failure_preserves_source_and_latest(self):
+        source = Path(self.run_script("123", run_id="20260726-0001").stdout.strip())
+        (source / "temp_worktree").write_text("/tmp/example\nbranch\n")
+        stub = self.bin / "mv"
+        stub.write_text("#!/bin/bash\nexit 1\n")
+        stub.chmod(0o755)
+        result = self.run_script("123", "--from-run", str(source), run_id="20260726-0002")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue((source / "temp_worktree").exists())
+        self.assertEqual(os.readlink(source.parent / "latest"), source.name)
+
+    def test_latest_failure_reports_record_location(self):
+        source = Path(self.run_script("123", run_id="20260726-0001").stdout.strip())
+        (source / "temp_worktree").write_text("/tmp/example\nbranch\n")
+        stub = self.bin / "ln"
+        stub.write_text("#!/bin/bash\nexit 1\n")
+        stub.chmod(0o755)
+        result = self.run_script("123", "--from-run", str(source), run_id="20260726-0002")
+        target = source.parent / "20260726-0002"
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(str(target), result.stderr)
+        self.assertTrue((target / "temp_worktree").exists())
+        self.assertFalse((source / "temp_worktree").exists())
 
     def test_missing_pr_number_fails(self):
         result = self.run_script()

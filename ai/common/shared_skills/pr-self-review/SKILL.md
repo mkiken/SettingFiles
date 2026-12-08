@@ -173,9 +173,9 @@ needing verification instead of inventing an HTML anchor. Without a push,
 explain in the conversation that HTML code excerpts are the published PR
 snapshot, while the repairs are still local.
 
-For `--from-run`, before creating the new run, raise `AI_REVIEW_KEEP_RUNS` for
-that invocation if the normal pruning would remove the source run.
-Use the existing `ai_review_run_dir.sh <PR_NUMBER>` helper to create a run.
+For `--from-run`, create the new run with `ai_review_run_dir.sh <PR_NUMBER>
+--from-run <RUN_DIR>`; it validates ownership and moves `temp_worktree` to the
+new run. Otherwise use `ai_review_run_dir.sh <PR_NUMBER>`.
 Its resolved run directory is the authorized output target for this invocation.
 Save only the remaining findings in the shared result format as `claude.md`
 when running Claude or `codex.md` when running Codex. Write the no-findings
@@ -188,7 +188,8 @@ If the reviewed SHA differed, map each remaining finding to the verified path
 and lines of the published PR head at handoff, retaining source attribution.
 Report unmappable findings in the conversation. Renumber retained findings
 sequentially, keep the skipped existing-comment section, and write the
-no-findings result when none remain. Leave the original RUN_DIR unchanged.
+no-findings result when none remain. Preserve the original results; its
+`temp_worktree` record moves to the new run.
 
 Invoke the existing `review-merge` skill with that exact run directory. This is
 aggregation, not a second review. It alone owns merging, HTML rendering, server
@@ -196,6 +197,7 @@ startup verification, opening, carryover and follow-up guidance. Do not copy
 those procedures here or create merged.json or browser-owned state.json yourself.
 Use the existing review-consider, review-fix and review-post skills for subsequent
 HTML decisions; do not add a self-review-specific continuation or state format.
-If handoff fails, report the preserved run path and failure without claiming the
+If result writing, HTML generation, or server startup fails, report the new run
+path holding the cleanup record and the failure without claiming the
 HTML opened. Never commit or push implicitly to make the local repairs match
 GitHub; only "Confirm commit and push" may do so.
