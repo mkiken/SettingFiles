@@ -14,15 +14,9 @@ class ReviewMergeServerLifecycleTest(unittest.TestCase):
         core = (REPO_ROOT / "ai/common/review_merge_core.md").read_text()
 
         for requirement in (
-            "HERDR_ENV=1",
-            "/api/info",
-            "resolved `<RUN_DIR>`",
-            "no-focus Herdr tab",
-            "--cwd <RUN_DIR>",
-            "exec python3 ~/.config/ai-pr/bin/serve_review_report.py",
-            "independently fetch the report URL in a later tool call",
-            "close only the tab created for this attempt",
-            "Outside Herdr, use the fallback below",
+            "_review_report_open <RUN_DIR>",
+            "--no-open",
+            "Fetch the URL independently",
             "review-cleanup <RUN_DIR>",
         ):
             with self.subTest(requirement=requirement):

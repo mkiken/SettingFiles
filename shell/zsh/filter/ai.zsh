@@ -321,7 +321,7 @@ _freview_worktree() {
         worktree_path="${created%%$'\t'*}"
         temp_worktree="$worktree_path"
         temp_branch="${created#*$'\t'}"
-        echo "レビュー用の一時worktreeを作成しました（レポートの「レビュー終了」で削除）: ${temp_worktree}" >&2
+        echo "レビュー用の一時worktreeを作成しました（レポートサーバーのタブで Ctrl-C を押して削除を確認）: ${temp_worktree}" >&2
     fi
 
     # freviewのシェル自体はcdしない（現ペインは元のリポジトリのまま）ため、

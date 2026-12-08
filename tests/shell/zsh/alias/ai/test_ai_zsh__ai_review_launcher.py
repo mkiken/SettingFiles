@@ -1293,32 +1293,76 @@ class ReviewReportTest(unittest.TestCase):
             log = run_dir / "log"
             snippet = f'''
 _ai_pr_review_resolve_latest_run_dir() {{ _ai_pr_review_assign "$1" "{run_dir}"; }}
-nohup() {{ print -r -- "$*" >> "{log}"; }}
+_review_report_open() {{ print -r -- "$*" >> "{log}"; }}
 review-report --port 4321 123
 review-report 123 --port 4321
 wait
 '''
             result = run_zsh(snippet)
             self.assertEqual(result.returncode, 0)
-            self.assertEqual(log.read_text().count("--port 4321"), 2)
+            self.assertEqual(log.read_text().count("4321"), 2)
 
     def test_review_report_opens_server_for_existing_report(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             run_dir = Path(temp_dir)
             (run_dir / "report.html").write_text("<h1>report</h1>")
             nohup_log = run_dir / "nohup.log"
-            # nohup...& のリダイレクトはstub自体のstdoutも飲むため、ログファイルへ記録させて検証する
             snippet = f'''
 _ai_pr_review_resolve_latest_run_dir() {{ _ai_pr_review_assign "$1" "{run_dir}"; }}
-nohup() {{ printf '%s\\n' "$*" >> "{nohup_log}"; }}
+_review_report_open() {{ printf '%s\\n' "$*" >> "{nohup_log}"; }}
 review-report 123
 echo "rc=$?"
 '''
             result = run_zsh(snippet)
             logged = nohup_log.read_text() if nohup_log.exists() else ""
         self.assertIn("rc=0", result.stdout)
-        self.assertIn("python3", logged)
-        self.assertIn(str(run_dir), result.stdout)
+        self.assertIn(str(run_dir), logged)
+
+    def test_new_tab_verified_before_open_and_port_forwarded(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            result = run_zsh(f'''
+HERDR_ENV=1
+python3() {{ [[ -f "{temp_dir}/started" ]] && print -r -- '{{"url":"http://127.0.0.1:4321/report.html","tab_id":"w1:t2"}}'; }}
+_herdr_create_tab() {{ _ai_pr_review_assign "$4" w1:p2; _ai_pr_review_assign "$5" w1:t2; print -r -- "$*" > "{temp_dir}/args"; }}
+herdr() {{ [[ "$1 $2" == "pane run" ]] && touch "{temp_dir}/started"; return 0; }}
+curl() {{ return 0; }}
+open() {{ print -r -- opened; }}
+_review_report_open "{temp_dir}" 4321
+''')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("AI_REVIEW_REPORT_PORT=4321", (Path(temp_dir) / "args").read_text())
+            self.assertIn("opened", result.stdout)
+            self.assertIn("w1:t2", result.stdout)
+
+    def test_legacy_server_is_reused_with_cleanup_hint(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            result = run_zsh(f'''
+HERDR_ENV=1
+python3() {{ print -r -- '{{"url":"http://127.0.0.1:4321/report.html","tab_id":""}}'; }}
+_herdr_create_tab() {{ print -r -- UNEXPECTED_TAB; }}
+curl() {{ return 0; }}
+open() {{ print -r -- opened; }}
+_review_report_open "{temp_dir}" 4321
+''')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("opened", result.stdout)
+            self.assertIn("review-cleanup", result.stdout)
+            self.assertNotIn("UNEXPECTED_TAB", result.stdout)
+
+    def test_wrong_tab_never_opens_and_closes_new_tab(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            result = run_zsh(f'''
+HERDR_ENV=1
+python3() {{ [[ -f "{temp_dir}/started" ]] && print -r -- '{{"url":"http://127.0.0.1:4321/report.html","tab_id":"w1:t9"}}'; }}
+_herdr_create_tab() {{ _ai_pr_review_assign "$4" w1:p2; _ai_pr_review_assign "$5" w1:t2; }}
+herdr() {{ [[ "$1 $2" == "pane run" ]] && touch "{temp_dir}/started"; [[ "$1 $2" == "tab close" ]] && print -r -- "$3" > "{temp_dir}/closed"; return 0; }}
+sleep() {{ :; }}
+open() {{ print -r -- opened; }}
+_review_report_open "{temp_dir}" 4321
+''')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("opened", result.stdout)
+            self.assertEqual((Path(temp_dir) / "closed").read_text().strip(), "w1:t2")
 
     def test_review_report_errors_when_report_html_missing(self):
         with tempfile.TemporaryDirectory() as temp_dir:

@@ -68,7 +68,7 @@ Use the PR identified in `merged.json`. Read its current body and diff, and chec
 
 Read <PR_BODY_DOCS> and follow its full Confirmation Flow, including the complete draft, colored and plain diffs, and explicit approval before applying. Run this flow directly, independent of the code worktree, commit, and push workflow. If the PR head or body changes after drafting, refresh the context and show the revised draft and diff for approval before applying.
 
-Record terminal outcomes using Inline Flow's `fix/fix_state.json` format. Mark an item `fixed` only after re-fetching the PR body and verifying the approved correction. Record declined, already addressed, ambiguous, or unverified items as `skipped` with the reason. Preserve existing outcomes for other items and existing group records. Summarize each outcome with the PR link.
+Record terminal outcomes using Inline Flow's `fix/fix_state.json` format. Mark an item `fixed` only after re-fetching the PR body and verifying the approved correction. Record declined, already addressed, ambiguous, or unverified items as `skipped` with the reason. Preserve existing outcomes for other items and existing group records. Summarize each outcome with the PR link, then run **Temp worktree cleanup** below.
 
 ## fix_state.json
 
@@ -175,6 +175,8 @@ Update fix_state.json at every transition and re-read it before each one — nev
 
 ### Finish
 
+After this finish and any PR body update, run **Temp worktree cleanup** below once. When invoked by review-consider, its parent owns that check.
+
 When every group is terminal (`fixed`/`committed`/`skipped`/`rejected`), run the repository's relevant tests once in the calling worktree. Final summary in Japanese: per item — 修正済み (what changed, files touched) or スキップ/却下 (why); per group — the merge outcome (マージ済み / コミットのみ + preserved branch and worktree path / 未コミット); then `git diff --stat` from the calling worktree.
 
 #### PR body update
@@ -207,7 +209,7 @@ On `PR bodyを更新する`, read <PR_BODY_DOCS> (adapter-defined) and follow it
 As the last step (after the PR body update when it applies), run `python3 ~/.config/ai-pr/bin/ai_review_finish.py check <RUN_DIR>` and branch on its exit code:
 
 - `3`: no review temp worktree is recorded; do nothing.
-- `0`: every item is handled and the temp worktree is clean and pushed. Ask once with exactly `一時worktreeとレポートサーバーを削除する` / `残す`, stating that the report server stops too and that the current directory disappears if it is that worktree. On approval run `python3 ~/.config/ai-pr/bin/ai_review_finish.py cleanup <RUN_DIR>` and report its output.
+- `0`: every item is handled and the temp worktree is clean and pushed. Read the first line of `<RUN_DIR>/temp_worktree`; if unreadable or empty, retain it and report the issue. Otherwise show the worktree basename and absolute path, then ask once with exactly `一時worktreeとレポートサーバーを削除する` / `残す`, stating that the report server stops too and that the current directory disappears if it is that worktree. On approval run `python3 ~/.config/ai-pr/bin/ai_review_finish.py cleanup <RUN_DIR>` and report its output.
 - `1`: print its pending-item lines, then `一時worktreeは残置。不要なら review-cleanup <RUN_DIR>`.
 - `4`: report `全項目対応済みだが一時worktreeに未コミット変更か未pushコミットあり。解消後に review-cleanup <RUN_DIR>`.
 

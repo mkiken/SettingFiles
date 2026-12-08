@@ -945,6 +945,63 @@ review-merge() {
     _review_merge_selected "${run_dir}"
 }
 
+_review_report_open() {
+    local run_dir="${1:A}" port="${2:-}" no_open="${3:-}"
+    local script="${SET:-$HOME/Desktop/repository/SettingFiles}/shell/common/pr/serve_review_report.py"
+    local -a port_args
+    [[ -n "$port" ]] && port_args=(--port "$port")
+    local info url tab_id report_pane_id report_tab_id attempt poll
+    info=$(python3 "$script" --probe "$run_dir" 2>/dev/null)
+    if [[ -n "$info" && -n "$port" && "$(print -r -- "$info" | jq -r '.url' | sed -E 's|.*:([0-9]+)/.*|\1|')" != "$port" ]]; then
+        echo "既存サーバーは指定ポートで稼働していません: $run_dir" >&2
+        return 1
+    fi
+    if [[ -z "$info" && "${HERDR_ENV:-}" == 1 ]]; then
+        _herdr_create_tab "${HERDR_WORKSPACE_ID:-}" "$run_dir" "review-report" report_pane_id report_tab_id 0 \
+            "AI_REVIEW_REPORT_RUN_DIR=$run_dir" "AI_REVIEW_REPORT_PORT=$port" "AI_REVIEW_REPORT_SCRIPT=$script" || {
+                [[ -n "$report_tab_id" ]] && herdr tab close "$report_tab_id" >/dev/null
+                return 1
+            }
+        for (( attempt = 1; attempt <= 3; attempt++ )); do
+            (( attempt > 1 )) && herdr pane send-keys "$report_pane_id" ctrl+u >/dev/null 2>&1
+            herdr pane run "$report_pane_id" 'exec python3 "$AI_REVIEW_REPORT_SCRIPT" "$AI_REVIEW_REPORT_RUN_DIR" ${AI_REVIEW_REPORT_PORT:+--port} ${AI_REVIEW_REPORT_PORT:+$AI_REVIEW_REPORT_PORT}' >/dev/null || break
+            for (( poll = 1; poll <= 10; poll++ )); do
+                info=$(python3 "$script" --probe "$run_dir" "${port_args[@]}" 2>/dev/null)
+                [[ -n "$info" && "$(print -r -- "$info" | jq -r '.tab_id')" == "$report_tab_id" ]] && break 2
+                sleep 0.5
+            done
+        done
+        if [[ -z "$info" || "$(print -r -- "$info" | jq -r '.tab_id')" != "$report_tab_id" ]]; then
+            herdr tab close "$report_tab_id" >/dev/null
+            echo "レポートサーバーの起動を確認できません: $run_dir" >&2
+            return 1
+        fi
+    elif [[ -z "$info" ]]; then
+        nohup python3 "$script" "$run_dir" "${port_args[@]}" >/dev/null 2>&1 &
+        for (( attempt = 1; attempt <= 30; attempt++ )); do
+            info=$(python3 "$script" --probe "$run_dir" "${port_args[@]}" 2>/dev/null)
+            [[ -n "$info" ]] && break
+            sleep 0.5
+        done
+    fi
+    [[ -n "$info" ]] || { echo "レポートサーバーを確認できません: $run_dir" >&2; return 1; }
+    url=$(print -r -- "$info" | jq -r '.url')
+    tab_id=$(print -r -- "$info" | jq -r '.tab_id // empty')
+    curl -fsS "$url" >/dev/null || {
+        [[ -n "$report_tab_id" ]] && herdr tab close "$report_tab_id" >/dev/null
+        return 1
+    }
+    [[ "$no_open" == --no-open ]] || open -a 'Google Chrome' "$url"
+    if [[ "${HERDR_ENV:-}" == 1 ]]; then
+        if [[ -n "$tab_id" ]]; then
+            echo "レビュー終了: タブ $tab_id で Ctrl-C"
+        else
+            echo "既存サーバーには専用タブがありません。削除するには review-cleanup ${(q)run_dir}"
+        fi
+    fi
+    echo "$url"
+}
+
 # 後日レビュー結果を見返す/判断を再開する: 最新ランディレクトリのreport.htmlを
 # サーバー経由で開く（同じrun_dirへの既存サーバーがあれば再利用し、Finderダイアログに落ちる
 # file://直開きを避ける）
@@ -973,13 +1030,10 @@ review-report() {
         return 1
     fi
 
-    local -a port_args
-    [[ -n "$port" ]] && port_args=(--port "$port")
-    nohup python3 "$HOME/.config/ai-pr/bin/serve_review_report.py" --open "${port_args[@]}" "${run_dir}" >/dev/null &
-    echo "レビュー結果を開いています: ${run_dir}"
+    _review_report_open "$run_dir" "$port"
 }
 
-# レビュー用の一時worktreeを手動で削除する（レポートの「レビュー終了」と同じ安全確認:
+# レビュー用の一時worktreeを手動で削除する（レポート終了時と同じ安全確認:
 # 未コミット変更・未pushコミットがあれば残す）。run_dir省略時は最新ラン（PR番号指定可）
 review-cleanup() {
     local run_dir

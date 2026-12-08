@@ -234,6 +234,22 @@ class ExplicitEndCleanupTest(unittest.TestCase):
                 self.assertEqual(cleanup.call_count, int(answer == "y"))
         self.assertIn("削除しました", (self.run_dir / "worktree_cleanup.log").read_text(encoding="utf-8"))
 
+    def test_ctrl_c_shows_name_and_absolute_path(self):
+        (self.run_dir / "temp_worktree").write_text("/tmp/example-worktree\n", encoding="utf-8")
+        with mock.patch.object(mod.ReviewServer, "serve_forever", side_effect=KeyboardInterrupt), \
+                mock.patch("builtins.input", return_value="n") as prompt:
+            mod.serve(self.run_dir, idle_timeout=60)
+        self.assertIn(f"example-worktree ({Path('/tmp/example-worktree').resolve()})", prompt.call_args.args[0])
+
+    def test_ctrl_c_empty_marker_never_cleans(self):
+        (self.run_dir / "temp_worktree").write_text("\n", encoding="utf-8")
+        with mock.patch.object(mod.ReviewServer, "serve_forever", side_effect=KeyboardInterrupt), \
+                mock.patch("builtins.input") as prompt, \
+                mock.patch.object(mod, "cleanup_temp_worktree") as cleanup:
+            mod.serve(self.run_dir, idle_timeout=60)
+        prompt.assert_not_called()
+        cleanup.assert_not_called()
+
     def test_ctrl_c_without_marker_does_not_prompt(self):
         with mock.patch.object(mod.ReviewServer, "serve_forever", side_effect=KeyboardInterrupt), \
                 mock.patch("builtins.input") as prompt, \

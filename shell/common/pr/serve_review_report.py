@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 import threading
 import time
 from http import HTTPStatus
@@ -148,6 +149,7 @@ class ReviewServer(ThreadingHTTPServer):
         self.report_path = self.run_dir / "report.html"
         self.state_path = self.run_dir / "state.json"
         self.server_info_path = self.run_dir / ".server.json"
+        self.tab_id = os.environ.get("HERDR_TAB_ID", "") if sys.stdin.isatty() else ""
         self.profile_name = profile_name or detect_profile(self.run_dir)
         if self.profile_name is None:
             raise ValueError("run_dir contains neither merged.json nor audit.json")
@@ -199,7 +201,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
             # 再利用検出用のprobeなので、生存確認だけでlast_activityは更新しない
             # （probeだけでアイドル判定を遅らせて孤児サーバーを不必要に延命させない）
             self.send_text(
-                HTTPStatus.OK, json.dumps({"run_dir": str(self.server.run_dir)}), "application/json"
+                HTTPStatus.OK, json.dumps({"run_dir": str(self.server.run_dir), "tab_id": self.server.tab_id}), "application/json"
             )
             return
         self.server.touch()
@@ -305,10 +307,13 @@ def serve(run_dir, idle_timeout=43200, open_browser=False, profile_name=None, po
         if marker.is_file():
             try:
                 target = marker.read_text(encoding="utf-8").splitlines()[0]
-                answer = input(f"一時worktree {target} を削除しますか？ [y/N] ")
+                if not target.strip():
+                    raise ValueError("empty worktree path")
+                target = str(Path(target).resolve())
+                answer = input(f"一時worktree {Path(target).name} ({target}) を削除しますか？ [y/N] ")
                 if answer.strip().lower() in ("y", "yes"):
                     message = cleanup_temp_worktree(run_dir)
-            except (EOFError, KeyboardInterrupt, OSError, UnicodeError, IndexError):
+            except (EOFError, KeyboardInterrupt, OSError, UnicodeError, IndexError, ValueError):
                 print("\n一時worktreeを残します。", flush=True)
         if message:
             print(message, flush=True)
@@ -323,6 +328,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("run_dir", type=Path)
     parser.add_argument("--open", action="store_true", dest="open_browser")
+    parser.add_argument("--probe", action="store_true")
     parser.add_argument("--idle-timeout", type=int, default=43200)
     parser.add_argument("--profile", choices=sorted(PROFILES), default=None)
     parser.add_argument("--port", type=int, default=None)
@@ -337,6 +343,15 @@ def main(argv=None):
     manifest = PROFILES[profile_name]["manifest"]
     if not (args.run_dir / manifest).is_file() or not (args.run_dir / "report.html").is_file():
         parser.error(f"run_dir must contain {manifest} and report.html")
+    if args.probe:
+        run_dir = args.run_dir.resolve()
+        url = probe_reusable_server(run_dir / ".server.json", run_dir)
+        if url is None or (args.port is not None and urlparse(url).port != args.port):
+            return 1
+        with urlopen(Request(url.replace("/report.html", "/api/info")), timeout=PROBE_TIMEOUT) as response:
+            info = json.loads(response.read().decode("utf-8"))
+        print(json.dumps({"url": url, "tab_id": info.get("tab_id", "")}))
+        return 0
     serve(args.run_dir, args.idle_timeout, args.open_browser, profile_name, args.port)
     return 0
 

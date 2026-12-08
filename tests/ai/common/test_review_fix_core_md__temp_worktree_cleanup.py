@@ -17,12 +17,17 @@ class TempWorktreeCleanupTest(unittest.TestCase):
             text = squash(path)
             with self.subTest(path=path):
                 self.assertIn("## Temp worktree cleanup", text)
-                for required in (CHECK, CLEANUP, CONFIRM, "review-cleanup <RUN_DIR>"):
+                for required in (CHECK, CLEANUP, CONFIRM, "review-cleanup <RUN_DIR>", "worktree basename and absolute path", "unreadable or empty"):
                     self.assertIn(required, text)
                 # 確認前に削除コマンドを実行しない: checkが先、cleanupは承認後
                 self.assertLess(text.index(CHECK), text.index(CONFIRM))
                 self.assertLess(text.index(CONFIRM), text.index(CLEANUP))
                 self.assertIn("Skip this step when review-consider drives this skill", text)
+
+    def test_fix_finish_routes_reach_cleanup(self):
+        text = squash("ai/common/review_fix_core.md")
+        self.assertIn("Summarize each outcome with the PR link, then run **Temp worktree cleanup**", text)
+        self.assertIn("After this finish and any PR body update, run **Temp worktree cleanup**", text)
 
     def test_consider_owns_the_cleanup_when_it_drives_fix_and_post(self):
         self.assertIn("review-fix's **Temp worktree cleanup** once", squash("ai/common/shared_skills/review-consider/SKILL.md"))
