@@ -24,7 +24,8 @@ if [[ "${1:-}" == "--open-draft" ]]; then
   snapshot="$request/conversation"
   if [[ -s "$snapshot" ]]; then
     SETTINGFILES_COMPOSE_SNAPSHOT="$snapshot" nvim \
-      -c 'execute "aboveleft new | terminal less -R +G -- " . shellescape($SETTINGFILES_COMPOSE_SNAPSHOT)' \
+      -c 'execute "aboveleft new | terminal cat -- " . shellescape($SETTINGFILES_COMPOSE_SNAPSHOT)' \
+      -c 'call jobwait([b:terminal_job_id], 3000) | normal! G' \
       -c 'wincmd p' \
       -c 'lua
         vim.api.nvim_create_autocmd("WinClosed", {
