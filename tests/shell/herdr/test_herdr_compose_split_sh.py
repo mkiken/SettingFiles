@@ -1,3 +1,4 @@
+import hashlib
 import subprocess
 import tempfile
 import unittest
@@ -10,12 +11,33 @@ COMPOSE_SCRIPT = REPO_ROOT / "shell/herdr/herdr-compose-split.sh"
 HERDR_STUB = """#!/bin/bash
 printf '%s\\n' "$1 $2 $3" >> "$HERDR_LOG"
 case "$1 $2" in
+  "pane get")
+    printf '{"result":{"pane":{"agent":"%s"}}}' "${COMPOSE_AGENT:-}"
+    ;;
+  "pane read")
+    printf 'Conversation fixture'
+    ;;
+  "pane send-keys")
+    if [[ "$4" == ctrl+g && "${NATIVE_EDITOR:-}" == 1 ]]; then
+      HERDR_PANE_ID="$3" bash "$COMPOSE_SCRIPT" --native-editor "$DRAFT"
+      printf '%s' "$?" > "$EDITOR_EXIT_FILE"
+    fi
+    ;;
   "pane split")
+    for arg in "$@"; do
+      case "$arg" in
+        SETTINGFILES_COMPOSE_*=*) printf 'export %q\\n' "$arg" >> "$SPLIT_ENV" ;;
+      esac
+    done
     [[ "${SPLIT_EXIT:-0}" -ne 0 ]] && exit "$SPLIT_EXIT"
     printf '%s\\n' "$*" >> "$HERDR_LOG"
     printf '%s' '{"result":{"pane":{"pane_id":"w1:p9"}}}'
     ;;
   "pane run")
+    if [[ "$4" == *'--open-draft'* ]]; then
+      source "$SPLIT_ENV"
+      bash "$COMPOSE_SCRIPT" --open-draft >/dev/null 2>&1 &
+    fi
     printf '%s\\n' "$4" >> "$RUN_LOG"
     ;;
   "pane send-text")
@@ -28,7 +50,17 @@ exit 0
 
 # 編集ペイン内のnvim代わり。引数のファイルへNVIM_CONTENTを書く
 NVIM_STUB = """#!/bin/bash
-printf '%s' "${NVIM_CONTENT:-}" > "$1"
+if [[ -n "${NATIVE_EDITOR:-}" ]]; then
+  draft="${!#}"
+  /bin/cp "$draft" "$BEFORE_EDIT"
+  if [[ -n "${SETTINGFILES_COMPOSE_SNAPSHOT:-}" ]]; then
+    /bin/cp "$SETTINGFILES_COMPOSE_SNAPSHOT" "$SNAPSHOT"
+  fi
+  sleep 0.25
+  printf '%s' "${NVIM_CONTENT:-}" > "$draft"
+else
+  printf '%s' "${NVIM_CONTENT:-}" > "$1"
+fi
 exit "${NVIM_EXIT:-0}"
 """
 
@@ -43,16 +75,33 @@ def run_compose(args, *, active_pane_id="w1:p1", **stub_env):
             stub = fake_bin / name
             stub.write_text(body)
             stub.chmod(0o755)
+        getconf = fake_bin / "getconf"
+        getconf.write_text('#!/bin/sh\nprintf "%s\\n" "$TMPDIR"\n')
+        getconf.chmod(0o755)
         tmp_dir = temp_path / "tmp"
         tmp_dir.mkdir()
         log_path = temp_path / "herdr.log"
         run_path = temp_path / "run.log"
         send_path = temp_path / "sent"
+        draft = temp_path / "draft with spaces.md"
+        draft.write_text("元の下書き\n2行目")
+        before = temp_path / "before-edit"
+        snapshot = temp_path / "snapshot"
+        if stub_env.pop("EXISTING_REQUEST", False):
+            digest = hashlib.sha256(b"test-socket").hexdigest()
+            (tmp_dir / f"herdr-compose.{digest}.{active_pane_id}").mkdir()
         overrides = {
             "PATH": f"{fake_bin}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
             "HOME": temp_dir,
             "TMPDIR": str(tmp_dir),
             "HERDR_LOG": str(log_path),
+            "HERDR_SOCKET_PATH": "test-socket",
+            "COMPOSE_SCRIPT": str(COMPOSE_SCRIPT),
+            "EDITOR_EXIT_FILE": str(temp_path / "editor-exit"),
+            "SPLIT_ENV": str(temp_path / "split-env"),
+            "DRAFT": str(draft),
+            "BEFORE_EDIT": str(before),
+            "SNAPSHOT": str(snapshot),
             "RUN_LOG": str(run_path),
             "SEND_FILE": str(send_path),
             **{k: str(v) for k, v in stub_env.items()},
@@ -73,7 +122,11 @@ def run_compose(args, *, active_pane_id="w1:p1", **stub_env):
             "result": result,
             "calls": read(log_path),
             "runs": read(run_path),
+            "draft": draft.read_text(),
+            "before": before.read_text() if before.exists() else None,
+            "snapshot": snapshot.read_text() if snapshot.exists() else None,
             "sent": send_path.read_text() if send_path.exists() else None,
+            "editor_exit": (temp_path / "editor-exit").read_text() if (temp_path / "editor-exit").exists() else None,
             "leftover": sorted(p.name for p in tmp_dir.iterdir()),
         }
 
@@ -108,6 +161,49 @@ class TestHerdrComposeLaunch(unittest.TestCase):
         r = run_compose([], SPLIT_EXIT=1)
         self.assertEqual(r["result"].returncode, 1)
         self.assertEqual(r["runs"], [])
+
+
+class TestHerdrNativeEditor(unittest.TestCase):
+    def test_round_trip_waits_for_editor_and_preserves_file_path(self):
+        for agent, direction in (("codex", "right"), ("claude", "down"), ("gemini", "right")):
+            with self.subTest(agent=agent):
+                r = run_compose(
+                    [direction], COMPOSE_AGENT=agent, NATIVE_EDITOR=1,
+                    NVIM_CONTENT="編集後\n2行目",
+                )
+                self.assertEqual(r["result"].returncode, 0, r["result"].stderr)
+                self.assertEqual(r["before"], "元の下書き\n2行目")
+                self.assertEqual(r["draft"], "編集後\n2行目")
+                expected_snapshot = "Conversation fixture" if agent == "claude" else None
+                self.assertEqual(r["snapshot"], expected_snapshot)
+                self.assertTrue(any(f"--direction {direction}" in line for line in r["calls"]))
+                self.assertEqual(r["calls"].count("pane send-keys w1:p1"), 1)
+                self.assertIsNone(r["sent"])
+                self.assertEqual(r["leftover"], [])
+
+    def test_native_editor_without_request_opens_neovim_inline(self):
+        r = run_compose(["--native-editor", "draft with spaces.md"], NVIM_CONTENT="inline")
+        self.assertEqual(r["result"].returncode, 0, r["result"].stderr)
+        self.assertEqual(r["draft"], "inline")
+        self.assertEqual(r["calls"], [])
+
+    def test_unclaimed_request_times_out_without_touching_draft(self):
+        r = run_compose([], COMPOSE_AGENT="gemini")
+        self.assertEqual(r["result"].returncode, 1)
+        self.assertEqual(r["draft"], "元の下書き\n2行目")
+        self.assertEqual(r["runs"], [])
+        self.assertEqual(r["leftover"], [])
+
+    def test_duplicate_request_does_not_send_keys(self):
+        r = run_compose([], COMPOSE_AGENT="codex", EXISTING_REQUEST=True)
+        self.assertEqual(r["result"].returncode, 1)
+        self.assertEqual(r["calls"], ["pane get w1:p1"])
+
+    def test_editor_exit_code_reaches_cli(self):
+        r = run_compose([], COMPOSE_AGENT="gemini", NATIVE_EDITOR=1, NVIM_EXIT=42)
+        self.assertEqual(r["result"].returncode, 0, r["result"].stderr)
+        self.assertEqual(r["editor_exit"], "42")
+        self.assertEqual(r["leftover"], [])
 
 
 class TestHerdrComposeEdit(unittest.TestCase):

@@ -3,6 +3,11 @@
 
 EDIT_COMMAND='code'
 export VISUAL='nvim'
+if [[ "${HERDR_ENV:-}" == 1 && -x "$HOME/.herdr/scripts/herdr-compose-split.sh" ]]; then
+  path+=("$HOME/.herdr/scripts")
+  export VISUAL='herdr-compose-split.sh --native-editor'
+  export EDITOR="$VISUAL"
+fi
 
 # General aliases
 alias l='ls'
