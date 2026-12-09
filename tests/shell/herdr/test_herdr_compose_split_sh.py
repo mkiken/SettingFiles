@@ -15,8 +15,8 @@ case "$1 $2" in
     printf '{"result":{"pane":{"agent":"%s"}}}' "${COMPOSE_AGENT:-}"
     ;;
   "pane read")
-    # --raw returns ANSI escapes, which must never reach the snapshot buffer
-    if [[ " $* " == *" --raw "* ]]; then
+    # less -R renders the colors only when the snapshot is read as ansi
+    if [[ " $* " == *" --format ansi "* ]]; then
       printf '\\033[0mConversation fixture'
     else
       printf 'Conversation fixture'
@@ -179,7 +179,7 @@ class TestHerdrNativeEditor(unittest.TestCase):
                 self.assertEqual(r["result"].returncode, 0, r["result"].stderr)
                 self.assertEqual(r["before"], "元の下書き\n2行目")
                 self.assertEqual(r["draft"], "編集後\n2行目")
-                expected_snapshot = "Conversation fixture" if agent == "claude" else None
+                expected_snapshot = "\x1b[0mConversation fixture" if agent == "claude" else None
                 self.assertEqual(r["snapshot"], expected_snapshot)
                 self.assertTrue(any(f"--direction {direction}" in line for line in r["calls"]))
                 self.assertEqual(r["calls"].count("pane send-keys w1:p1"), 1)

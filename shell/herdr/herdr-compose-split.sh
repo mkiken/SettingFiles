@@ -24,8 +24,7 @@ if [[ "${1:-}" == "--open-draft" ]]; then
   snapshot="$request/conversation"
   if [[ -s "$snapshot" ]]; then
     SETTINGFILES_COMPOSE_SNAPSHOT="$snapshot" nvim \
-      -c 'execute "aboveleft split " . fnameescape($SETTINGFILES_COMPOSE_SNAPSHOT)' \
-      -c 'setlocal buftype=nofile bufhidden=wipe noswapfile readonly nomodifiable' \
+      -c 'execute "aboveleft new | terminal less -R +G -- " . shellescape($SETTINGFILES_COMPOSE_SNAPSHOT)' \
       -c 'wincmd p' \
       -c 'lua
         vim.api.nvim_create_autocmd("WinClosed", {
@@ -150,7 +149,7 @@ case "$agent" in
     fi
     case "$agent" in
       claude)
-        herdr pane read "$src" --source recent --lines 5000 --format text >"$request/conversation" ||
+        herdr pane read "$src" --source recent --lines 5000 --format ansi >"$request/conversation" ||
           rm -f "$request/conversation"
         ;;
     esac
