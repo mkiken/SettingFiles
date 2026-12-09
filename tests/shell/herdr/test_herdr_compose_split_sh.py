@@ -15,7 +15,12 @@ case "$1 $2" in
     printf '{"result":{"pane":{"agent":"%s"}}}' "${COMPOSE_AGENT:-}"
     ;;
   "pane read")
-    printf 'Conversation fixture'
+    # --raw returns ANSI escapes, which must never reach the snapshot buffer
+    if [[ " $* " == *" --raw "* ]]; then
+      printf '\\033[0mConversation fixture'
+    else
+      printf 'Conversation fixture'
+    fi
     ;;
   "pane send-keys")
     if [[ "$4" == ctrl+g && "${NATIVE_EDITOR:-}" == 1 ]]; then

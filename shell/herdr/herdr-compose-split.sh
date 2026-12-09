@@ -150,7 +150,7 @@ case "$agent" in
     fi
     case "$agent" in
       claude)
-        herdr pane read "$src" --source recent --lines 5000 --format text --raw > "$request/conversation" ||
+        herdr pane read "$src" --source recent --lines 5000 --format text >"$request/conversation" ||
           rm -f "$request/conversation"
         ;;
     esac
