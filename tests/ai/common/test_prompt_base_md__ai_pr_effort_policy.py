@@ -210,7 +210,7 @@ class PrCommentImplementAliasTest(unittest.TestCase):
                         # Sol workflows inherit the user's reasoning setting.
                         self.assertNotIn("-c", captured)
                     else:
-                        self.assertEqual(captured[:2], ["--model", "gpt-6.2-astra"])
+                        self.assertEqual(captured[:2], ["--model", "gpt-6.3-astra"])
                         self.assertEqual(captured[2:4], ["-c", 'model_reasoning_effort="high"'])
 
 
@@ -225,7 +225,7 @@ class CodexModelSelectionTest(unittest.TestCase):
             ("cx 'two words'", ["two words"]),
             ("cxr --last", ["resume", "--last"]),
             ("cxs task", ["--model", "gpt-6.2-sol", "task"]),
-            ("cxa task", ["--model", "gpt-6.2-astra", "task"]),
+            ("cxa task", ["--model", "gpt-6.3-astra", "task"]),
             ("cxt task", ["--model", "gpt-6.1-terra", "task"]),
             (
                 "cxteh task",
@@ -238,7 +238,7 @@ class CodexModelSelectionTest(unittest.TestCase):
             ),
             (
                 "cxmx task",
-                ["--model", "gpt-6.2-astra", "-c", 'model_reasoning_effort="high"', "task"],
+                ["--model", "gpt-6.3-astra", "-c", 'model_reasoning_effort="high"', "task"],
             ),
         )
 
@@ -411,7 +411,7 @@ class ReviewEntrypointEffortPolicyTest(unittest.TestCase):
         cases = (
             # cx-pr-reviewは軽量版（Sol・medium）、cxmx-pr-reviewは従来のAstra・high。
             ("cx-pr-review 123 focus on errors", "gpt-6.2-sol", "medium", "$pr-review PR #123 をレビューして focus on errors"),
-            ("cxmx-pr-review 123 focus on errors", "gpt-6.2-astra", "high", "$pr-review PR #123 をレビューして focus on errors"),
+            ("cxmx-pr-review 123 focus on errors", "gpt-6.3-astra", "high", "$pr-review PR #123 をレビューして focus on errors"),
             ("cx-pr-review-subagent 123 focus on errors", "gpt-6.2-sol", "high", "$pr-review-subagents PR #123 をレビューして focus on errors"),
             ("cx-pcr https://github.com/acme/widget/pull/42#discussion_r123 focus", "gpt-6.2-sol", "high", "$pr-comment-review https://github.com/acme/widget/pull/42#discussion_r123 focus"),
         )

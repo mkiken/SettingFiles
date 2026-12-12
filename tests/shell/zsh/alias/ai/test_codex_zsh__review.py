@@ -11,10 +11,10 @@ class CodexReviewAliasTest(unittest.TestCase):
         for command, arguments in (
             ("cx 'two words'", ["two words"]),
             ("cxs 'two words'", ["--model", "gpt-6.2-sol", "two words"]),
-            ("cxa 'two words'", ["--model", "gpt-6.2-astra", "two words"]),
+            ("cxa 'two words'", ["--model", "gpt-6.3-astra", "two words"]),
             ("cxt 'two words'", ["--model", "gpt-6.1-terra", "two words"]),
             ("cxteh 'two words'", ["--model", "gpt-6.1-terra", "-c", 'model_reasoning_effort="high"', "two words"]),
-            ("cxmx 'two words'", ["--model", "gpt-6.2-astra", "-c", 'model_reasoning_effort="high"', "two words"]),
+            ("cxmx 'two words'", ["--model", "gpt-6.3-astra", "-c", 'model_reasoning_effort="high"', "two words"]),
             ("cxl 'two words'", ["--model", "gpt-6-luna", "two words"]),
             ("cxr 'session id'", ["resume", "session id"]),
         ):

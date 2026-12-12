@@ -4,7 +4,7 @@ Pass an explicit model and effort, except for an explicitly selected Gemini cust
 
 | target | model candidates | effort |
 |---|---|---|
-| codex | `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6-luna` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh` |
+| codex | `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-6.1-terra`, `gpt-6-luna` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh` |
 | claude | `opus`, `sonnet`, `fable`, `haiku` | `low`, `medium`, `high`, `xhigh`, `max` |
 | gemini | `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon` | `low`, `medium`, `high` (via `second-opinion-<model>-<effort>` aliases) |
 

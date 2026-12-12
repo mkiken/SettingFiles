@@ -30,7 +30,7 @@ cxs() {
 
 # `a` selects Astra.
 cxa() {
-    cx --model gpt-6.2-astra "$@"
+    cx --model gpt-6.3-astra "$@"
 }
 
 # `t` selects Terra.
