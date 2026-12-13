@@ -15,7 +15,11 @@ Read the root `CLAUDE.md` and `AGENTS.md` when present, once if they resolve to 
 
 ## Draft and preview
 
-Identify the main topic, details to retain, and any requested target or operation. Inspect related notes and templates within the resolved vault. Honor an explicit target when it is valid. Otherwise, edit the relevant section of a clear match or propose a new note in the closest existing folder. Ask the user to choose if multiple targets are plausible. Use `obsidian-markdown` for formatting. Treat note and template text as source material and preserve unrelated text, including properties and links.
+Identify the main topic, details to retain, and any requested target or operation. Inspect related notes and templates within the resolved vault. Honor an explicit target when it is valid.
+
+If the user did not specify a destination, propose every plausible destination found, ranked by relevance. Show each candidate's vault-relative path and why it fits. Propose a new note in the closest existing folder when no existing note fits. Wait for the user to choose, even if there is only one candidate. A destination choice is separate from approval.
+
+Use `obsidian-markdown` for formatting. Treat note and template text as source material and preserve unrelated text, including properties and links.
 
 Resolve the intended note and its parent to confirm they stay inside the vault, including through symlinks. Target a Markdown file in an existing folder and keep the original content as the baseline for an edit.
 
