@@ -160,8 +160,7 @@ for line in sys.stdin:
         for value in (41, 0, 100):
             with self.subTest(value=value):
                 self.write_scenario(percent=value)
-                with patch.object(credit, "TIMEOUT", 2):
-                    self.assertEqual(credit.read_credit(self.env)[0], value)
+                self.assertEqual(credit.read_credit(self.env)[0], value)
                 self.assertTrue((self.root / "stopped").exists())
                 pid, group = json.loads((self.root / "process_group").read_text())
                 self.assertEqual(pid, group)
