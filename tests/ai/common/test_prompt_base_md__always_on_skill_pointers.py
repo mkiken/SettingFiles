@@ -77,6 +77,16 @@ class AlwaysOnSkillPointerTest(unittest.TestCase):
         )
         self.assertIn(exclusion, text)
 
+    def test_reusable_approach_correction_routes_to_completion_check(self):
+        base = (REPO_ROOT / "ai/common/prompt_base.md").read_text(encoding="utf-8")
+        completion = (REPO_ROOT / "ai/common/skills/task-completion/SKILL.md").read_text(encoding="utf-8")
+        criteria = completion.split("### When to propose", 1)[1].split("### When not to propose", 1)[0]
+        self.assertIn("For other completed tasks, run the `task-completion` skill's Completion-Time Check", base)
+        self.assertIn("the user corrected the AI's approach and the correction applies to similar tasks", base)
+        correction = next(line for line in criteria.splitlines() if line.startswith("- The user corrected"))
+        self.assertIn("One occurrence qualifies", correction)
+        self.assertIn("A one-off preference or routine clarification alone does not qualify", correction)
+
 
 if __name__ == "__main__":
     unittest.main()

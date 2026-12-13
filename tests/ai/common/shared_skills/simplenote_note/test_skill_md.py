@@ -10,7 +10,7 @@ class SimplenoteNoteTest(unittest.TestCase):
             "## Draft and preview", 1
         )
         self.destination = destination
-        self.content = skill.read_text(encoding="utf-8")
+        self.workflow = (skill.parent / "../note-edit-workflow.md").read_text(encoding="utf-8")
         self.preview, self.apply = draft_and_apply.split("## Apply the approved change", 1)
 
     def test_unspecified_destination_requires_choice(self):
@@ -18,15 +18,14 @@ class SimplenoteNoteTest(unittest.TestCase):
         self.assertIn("Wait for the user to choose, even if there is only one candidate", self.destination)
 
     def test_preview_requires_approval_before_write(self):
-        self.assertIn("full proposed content", self.preview)
-        self.assertIn("full unified diff", self.preview)
-        self.assertIn("Wait for explicit approval of this preview before any Simplenote write", self.preview)
+        self.assertIn("Use the shared integration and preview steps", self.preview)
+        self.assertIn("Write only after explicit approval of that preview", self.workflow)
 
     def test_update_checks_baseline_and_writes_full_content(self):
         self.assertIn("get approval of a fresh preview", self.apply)
         self.assertIn("Send the complete approved content", self.apply)
-        self.assertIn("Read the note back by ID", self.apply)
+        self.assertIn("rereading the note by ID", self.apply)
 
     def test_confirmation_names_both_platform_mechanisms(self):
-        self.assertIn("Use AskUserQuestion in Claude Code", self.content)
-        self.assertIn("In Codex, use request_user_input", self.content)
+        self.assertIn("Use AskUserQuestion in Claude Code", self.workflow)
+        self.assertIn("In Codex, use request_user_input", self.workflow)
