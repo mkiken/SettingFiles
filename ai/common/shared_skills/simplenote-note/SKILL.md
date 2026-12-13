@@ -25,7 +25,7 @@ Offer these choices in order:
 2. 修正する
 3. 中止する
 
-Use request_user_input when available and permitted, or numbered text choices otherwise. Wait for explicit approval of this preview before any Simplenote write. A destination choice is separate from approval. If the user requests revisions, show the revised preview and ask again.
+Use AskUserQuestion in Claude Code. In Codex, use request_user_input when available and permitted, or numbered text choices otherwise. Wait for explicit approval of this preview before any Simplenote write. A destination choice is separate from approval. If the user requests revisions, show the revised preview and ask again.
 
 ## Apply the approved change
 
