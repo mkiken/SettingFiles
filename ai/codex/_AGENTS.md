@@ -168,7 +168,7 @@ Immediately before `git push -u`, resolve the current branch, push that branch w
 
 # Git Action Summary
 
-When a turn created commits or pushed, end its final response with a summary listing each commit (branch, short hash, full subject line) and each push (remote and branch). Take values from actual command output (e.g. `git log --oneline`), not memory. Place it after deliverables and before the `task-completion` improvement-check line.
+When a turn created commits or pushed, include a `### Commit / Push` section (`### コミット・push` in Japanese) listing each commit (branch, short hash, full subject line) and each push (remote and branch). Take values from actual command output (e.g. `git log --oneline`), not memory. For an operation not completed, distinguish not performed, failed, and unverified as applicable (`未実施`, `失敗`, `未確認` in Japanese).
 
 # Pull Requests
 
@@ -195,7 +195,9 @@ When a final reply ends with the task failed, blocked, or stopped, or reports co
 
 # Outstanding Work at Turn End
 
-End each final reply with a `### Outstanding Work` section, localized to the reply language (`### 未完了・未決` in Japanese). It follows the `task-completion` improvement-check line and the Assumptions in Play section when present. If there are no unresolved user decisions or unfinished agreed tasks, put only `None` (`なし` in Japanese) under the heading, localized to the reply language. Otherwise, include earlier unanswered decisions as well as current ones. Use an unchecked Markdown task item (`- [ ]`) for work or decisions that require user action and a regular bullet for other items. For each item, name the task or group and state who needs to act and the next action or resumption condition. Continue authorized work whenever possible. Preserve each platform's confirmation flow and required response format, which take precedence over this section. Refer to questions already asked without repeating their choices.
+Include a `### Outstanding Work` section in each final reply, localized to the reply language (`### 未完了・未決` in Japanese). It follows the Assumptions in Play section when present. If there are no unresolved user decisions or unfinished agreed tasks, put only `None` (`なし` in Japanese) under the heading, localized to the reply language. Otherwise, include earlier unanswered decisions as well as current ones. Use an unchecked Markdown task item (`- [ ]`) for work or decisions that require user action and a regular bullet for other items. For each item, name the task or group and state who needs to act and the next action or resumption condition. Continue authorized work whenever possible. Preserve each platform's confirmation flow and required response format, which take precedence over this section. Refer to questions already asked without repeating their choices.
+
+Order final replies as deliverables, Commit / Push, Assumptions in Play, Outstanding Work, then Self-Improvement Check; include conditional sections only when their rules apply. When the check is displayed, end with `### Self-Improvement Check` (`### 自己改善チェック` in Japanese) and either `None` or `Proposal available` (`該当なし` or `提案あり` in Japanese). Platform-required formats for plans, confirmations, and similar responses take precedence.
 
 # Task Completion
 

@@ -169,5 +169,49 @@ class PrFindingsHandoffTest(unittest.TestCase):
         )
 
 
+class FinalReplyFormatTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.prompt = (REPO_ROOT / "ai/common/prompt_base.md").read_text(encoding="utf-8")
+        cls.skill = (REPO_ROOT / "ai/common/skills/task-completion/SKILL.md").read_text(encoding="utf-8")
+        cls.improvement = (REPO_ROOT / "ai/common/skills/prompt-self-improvement/SKILL.md").read_text(encoding="utf-8")
+
+    def test_order_and_conditional_final_sections(self):
+        for rule in (
+            "deliverables, Commit / Push, Assumptions in Play, Outstanding Work, then Self-Improvement Check",
+            "include conditional sections only when their rules apply",
+            "When the check is displayed, end with",
+            "When a turn created commits or pushed",
+            "immediately before the Outstanding Work section",
+            "Include a `### Outstanding Work` section in each final reply",
+            "Platform-required formats for plans, confirmations, and similar responses take precedence",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, self.prompt)
+
+    def test_git_results_and_empty_or_pending_work(self):
+        for rule in (
+            "branch, short hash, full subject line", "remote and branch",
+            "distinguish not performed, failed, and unverified",
+            "`未実施`, `失敗`, `未確認`", "put only `None` (`なし` in Japanese)",
+            "unchecked Markdown task item (`- [ ]`)", "a regular bullet for other items",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, self.prompt)
+
+    def test_check_timing_and_proposal_procedure_remain(self):
+        for rule in (
+            "after Temp File Cleanup and the Post-Implementation Workflow git action",
+            "follow the final reply format in the shared prompt",
+            'load the `prompt-self-improvement` skill',
+            "report no proposal in the shared prompt's Self-Improvement Check format",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, self.skill)
+        self.assertIn("`該当なし` or `提案あり`", self.prompt)
+        self.assertIn('when the user explicitly asks', self.skill)
+        self.assertIn('ask approval per proposal', self.improvement)
+
+
 if __name__ == "__main__":
     unittest.main()
