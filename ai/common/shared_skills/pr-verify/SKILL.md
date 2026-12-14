@@ -44,7 +44,9 @@ on the overview does not authorize verification execution.
 After agreement, prepare a verification design containing:
 
 - The PR URL, pinned base/head SHA, scope and expected behavior.
-- Cases with target, input, expected result, command, and proposed test code.
+- A numbered list of all planned test cases, with target behavior, input or
+  conditions, expected result, command, and proposed test code for each case.
+  List behaviors left out of verification and why.
 - Worktree path, verification branch, fixtures and temporary output locations.
 - External effects, mock/log replacements, notification treatment and limitations.
 - If execution needs an early verification-branch push, its effects and approval
@@ -132,6 +134,12 @@ three reviews were selected, show all three results and how findings were
 addressed; all must have completed on the same final version with no unresolved
 concerns or missing information. If review was skipped, state the choice and
 `未レビュー`.
+
+Show the complete, current test case list in the final design, including any
+cases changed during review. Ask the user to confirm that the list covers what
+they want verified and to flag any cases to add, remove, or change. Incorporate
+requested changes and present the updated list for explicit approval before
+running any verification case.
 
 In Plan Mode, present the final `<proposed_plan>` only after this process. Do not
 create a worktree or execute PR code until plan mode has ended and the user has
@@ -229,8 +237,9 @@ Stop execution, report the reproduction, evidence and proposed correction, then 
 2. `修正せず終了する`
 
 The first choice authorizes preparing a fix design, not immediate editing.
-Present that design and obtain approval before fixing and re-verifying only in
-the verification worktree. Never transfer fixes to the original branch or PR.
+Present that design with the updated test case list and obtain approval before
+fixing and re-verifying only in the verification worktree. Never transfer fixes
+to the original branch or PR.
 The second choice proceeds to reporting and the preservation decision below.
 
 ## Report and preserve
