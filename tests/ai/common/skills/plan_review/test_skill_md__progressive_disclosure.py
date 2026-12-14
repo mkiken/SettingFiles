@@ -43,7 +43,10 @@ class PlanReviewProgressiveDisclosureTest(unittest.TestCase):
         self.assertTrue(browser.is_file())
         self.assertIn("only when the user chooses browser review", self.skill)
         self.assertNotIn("mdv -d -n -q", self.skill)
-        self.assertIn("mdv -d -n -q", browser.read_text(encoding="utf-8"))
+        browser_content = browser.read_text(encoding="utf-8")
+        self.assertIn("mdv -d -n -q", browser_content)
+        self.assertIn("--mdv-max-width: 1600px", browser_content)
+        self.assertIn("pass it with `-c <css-file>`", browser_content)
 
     def test_missing_reference_stops_before_external_effects(self):
         self.assertIn("missing or unreadable", self.skill)
