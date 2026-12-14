@@ -11,7 +11,7 @@ description: >
 - `SCOPE` = the scope keyword in the user's message (empty → `all`).
 - `ENTRY_SCOPE` = `agents-md`.
 - `GENERATED_ENTRY_FILE` = `~/.codex/AGENTS.md`.
-- `RUN_DIR` = output of `bash ~/.config/ai-pr/bin/ai_audit_run_dir.sh codex` (resolve once in Phase 4; `--latest codex` reuses the newest).
+- `RUN_DIR` = output of `bash ~/.config/ai-pr/bin/ai_audit_run_dir.sh codex` (resolve once in Phase 3.5; `--latest codex` reuses the newest).
 - `platform_key` = `codex`.
 - `CONFIG_PATHS`:
   - Global: `~/.codex/AGENTS.md`, `~/.codex/config.toml`, `~/.codex/skills/*/SKILL.md`, `~/.codex/agents/*.toml`, `~/.codex/hooks.json`, `~/.codex/hooks/*`, `~/.codex/rules/*`
@@ -42,5 +42,7 @@ The six specialist roles are:
 4. **config_auditor_patch** — 一時的な修正
 5. **config_auditor_ambiguity** — 曖昧なルール
 6. **config_auditor_concise** — 意味を変えないトークン削減
+
+In Phase 3.5, spawn the registered `audit_fix_implementer` role with `fork_turns=none` as the implementer.
 
 ## Core Workflow

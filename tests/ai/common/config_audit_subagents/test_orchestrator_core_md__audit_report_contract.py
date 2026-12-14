@@ -116,11 +116,40 @@ class AuditReportContractTest(unittest.TestCase):
         self.assertNotIn("replace", gemini_command)
 
     def test_core_hands_off_the_apply_step_to_audit_fix(self):
-        # 適用フェーズは audit-fix スキルへ完全に移譲した。core に戻ると
-        # 3プラットフォームすべてで監査モデルが適用まで走ってしまう
+        # レポート判断の適用は audit-fix スキルへ移譲し、事前の自動適用も implementer に任せる。
+        # core 自身が編集すると3プラットフォームすべてで監査モデルが適用まで走ってしまう
         self.assertIn("audit-fix", self.core)
         self.assertNotIn("## Phase 5", self.core)
         self.assertNotIn("apply_state.json", self.core)
+        self.assertIn("never edit a configuration file", self.core)
+
+    def test_auto_apply_is_approved_then_delegated_to_the_implementer(self):
+        # 明らかな項目だけを承認後に安いモデルへ渡し、残りだけをレポートに出す
+        for token in (
+            "## Phase 3.5: Auto-Apply",
+            "fix/auto-apply.md",
+            "`diff` is non-null, `risk` is `null`",
+            "`depends_on` is empty",
+            "Never apply anything before this approval",
+            "audit-fix-implementer",
+            "renumber the rest",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.core)
+
+    def test_each_adapter_names_the_implementer_and_resolves_run_dir_before_auto_apply(self):
+        adapters = {
+            CLAUDE_SKILL_PATH: "audit-fix-implementer",
+            REPO_ROOT / "ai/codex/skills/config-audit/skill_head.md": "audit_fix_implementer",
+            GEMINI_COMMAND_PATH: "audit-fix-implementer",
+        }
+        for path, role in adapters.items():
+            with self.subTest(path=path.name):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(role, text)
+                # 自動適用の設計ファイルを RUN_DIR に書くため、Phase 4 での解決では遅い
+                self.assertNotIn("resolve once in Phase 4", text)
+                self.assertIn("resolve once in Phase 3.5", text)
 
     def test_claude_runtime_and_generated_codex_skill_receive_the_contract(self):
         claude_skill = CLAUDE_SKILL_PATH.read_text(encoding="utf-8")

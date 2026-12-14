@@ -11,7 +11,7 @@ description: >
 - `SCOPE` = the scope keyword in the user's message (empty → `all`).
 - `ENTRY_SCOPE` = `agents-md`.
 - `GENERATED_ENTRY_FILE` = `~/.codex/AGENTS.md`.
-- `RUN_DIR` = output of `bash ~/.config/ai-pr/bin/ai_audit_run_dir.sh codex` (resolve once in Phase 4; `--latest codex` reuses the newest).
+- `RUN_DIR` = output of `bash ~/.config/ai-pr/bin/ai_audit_run_dir.sh codex` (resolve once in Phase 3.5; `--latest codex` reuses the newest).
 - `platform_key` = `codex`.
 - `CONFIG_PATHS`:
   - Global: `~/.codex/AGENTS.md`, `~/.codex/config.toml`, `~/.codex/skills/*/SKILL.md`, `~/.codex/agents/*.toml`, `~/.codex/hooks.json`, `~/.codex/hooks/*`, `~/.codex/rules/*`
@@ -43,11 +43,14 @@ The six specialist roles are:
 5. **config_auditor_ambiguity** — 曖昧なルール
 6. **config_auditor_concise** — 意味を変えないトークン削減
 
+In Phase 3.5, spawn the registered `audit_fix_implementer` role with `fork_turns=none` as the implementer.
+
 ## Core Workflow
 
 ## Goal
 
-Audit every `PLATFORM_NAME` configuration file with six specialist agents, then report deletion candidates, conflicts, ambiguities, meaning-preserving shortenings, and an optimized configuration proposal.
+Audit every `PLATFORM_NAME` configuration file with six specialist agents, then report deletion candidates, conflicts, ambiguities, meaning-preserving shortenings, and an optimized configuration proposal. Obvious items are applied
+before the report once the user approves them; only the rest go to the report.
 
 ## Scope
 
@@ -100,9 +103,35 @@ without producing an audit or report.
    boundaries, fail-safe defaults, generated-source rules, or an unmeasured threshold, allowlist, or
    heuristic. Do not add severity or change category, `diff`, `depends_on`, or selection behavior.
 
+## Phase 3.5: Auto-Apply
+
+Resolve `RUN_DIR` (see adapter) here; Phase 4 reuses it.
+
+1. Auto-apply candidates are items, of any category, whose `diff` is non-null, `risk` is `null`, and
+   `depends_on` is empty, and whose diff changes no line of another item's `quote` in the same file.
+   Zero candidates → go to Phase 4.
+2. Write `<RUN_DIR>/fix/auto-apply.md` (create `fix/` if missing) in the audit-fix design-file format:
+   `# Design auto: <files>`; per candidate a `## Item <id>` with `- 対象` (`<file> > <section>`),
+   `- quote` (the byte-for-byte anchor from the diff), `- 方針` (one line), `- 編集` (the finished
+   replacement text after applying the diff, fenced, or `削除`), `- リスク` (`なし`); then a final
+   `## Files to edit` listing every candidate's target file.
+3. Print each candidate as `#id [file > section] category | summary` (more than 100 → paginate) and
+   name the auto-apply.md path for the before/after detail. Ask once: apply all candidates
+   (recommended) / apply none (all go to the report); ids to exclude come through the free-form answer.
+   Remove excluded or declined items from auto-apply.md. Never apply anything before this approval.
+4. If any item remains, launch one `audit-fix-implementer` (launch primitive in the adapter) with the
+   payload `<RUN_DIR>`, group id `auto`, and the auto-apply.md path. You never edit a configuration file
+   yourself.
+5. Confirm each item the implementer reports as applied by reading its target file. An item it
+   skipped or could not apply, and any unconfirmed item, stays in the report as a normal item.
+6. Remove the applied items from `items`, renumber the rest from 1 in order, remap `depends_on`, and
+   recompute `summary` from the remaining items.
+7. For each remaining item whose target file was edited, re-verify its `quote` against the current
+   file (re-quote from the current text if it no longer matches) and rebuild its `diff` and `diff_ja`.
+
 ## Phase 4: Report
 
-Resolve `RUN_DIR` (see adapter) and write `<RUN_DIR>/audit.json`. Then render and serve the report.
+Write `<RUN_DIR>/audit.json`. Then render and serve the report.
 Start the server **without** `--open` through a mechanism that survives the current command environment.
 Obtain its URL (`url` in `<RUN_DIR>/.server.json`, which already ends in `/report.html`; do not append
 it again) and independently confirm that it responds successfully before opening
@@ -117,7 +146,9 @@ nohup python3 ~/.config/ai-pr/bin/serve_review_report.py <RUN_DIR> >/dev/null 2>
 
 Do not print the report body, the manifest table, the complete item list, or the diffs — they are all in
 the report. Print a Japanese summary: per-category counts, total items, dependency pair count, and the
-follow-up usage. Also print the risk count and only the risky items as `#id summary — reason`; print an
+follow-up usage. When Phase 3.5 ran, also print the auto-applied count with each applied item as
+`#<pre-renumber id> [file > section] summary`, the candidates left for the report with the reason, and
+that the auto-applied edits are uncommitted. Also print the risk count and only the risky items as `#id summary — reason`; print an
 explicit zero-risk result when none exist. At more than 100 risky items, print the count and a focused
 summary first, then paginate at most 100 rows at a time. Each item is decided as ✅ 適用する / 🤖 AIに検討させる (optional note) / 🚫 対応しない, and the decisions save
 directly to `state.json` in <RUN_DIR>; use the save button or accept the confirmation after all items
@@ -180,13 +211,14 @@ Older runs may omit it and are risk未評価, not risk-free.
 
 ## Next: 適用
 
-This skill ends at the report — it never edits a configuration file. Once every item is decided in the
+This skill ends at the report — it never edits a configuration file itself; only the Phase 3.5 items
+the user approved are applied, by `audit-fix-implementer`. Once every item is decided in the
 browser and `state.json` is saved, the user runs the **`audit-fix`** skill (optionally with the run
 directory) to apply the decisions. `audit-fix` selects ids whose `decision` is `"apply"` (✅ 適用する),
 has subagents judge `"consider"` (🤖 AIに検討させる) items and applies only those the user then
 approves, and leaves `"dismiss"` (🚫 対応しない) and `null` (未判断) alone.
 Never fall back to asking for item numbers in the conversation, never read or write
-`<RUN_DIR>/state.json` here — the browser owns it — and never apply an edit from this skill.
+`<RUN_DIR>/state.json` here — the browser owns it — and never apply a report decision from this skill.
 
 Name this follow-up in the Phase 4 summary.
 

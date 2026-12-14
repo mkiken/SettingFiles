@@ -14,7 +14,7 @@ allowed-tools: Bash(/bin/cat:*), Bash(readlink:*), Bash(bash:*), Bash(python3:*)
 - `SCOPE` = `$ARGUMENTS`.
 - `ENTRY_SCOPE` = `claude-md`.
 - `GENERATED_ENTRY_FILE` = `~/.claude/CLAUDE.md`.
-- `RUN_DIR` = output of `bash ~/.config/ai-pr/bin/ai_audit_run_dir.sh claude` (resolve once in Phase 4; `--latest claude` reuses the newest).
+- `RUN_DIR` = output of `bash ~/.config/ai-pr/bin/ai_audit_run_dir.sh claude` (resolve once in Phase 3.5; `--latest claude` reuses the newest).
 - `platform_key` = `claude`.
 - `CONFIG_PATHS`:
   - Global: `~/.claude/CLAUDE.md`, `~/.claude/settings.json`, `~/.claude/settings.local.json`, `~/.claude/skills/*/SKILL.md`, `~/.claude/agents/*.md`, `~/.claude/hooks/*`
@@ -32,6 +32,8 @@ In Phase 2, start all six simultaneously with the payload defined there:
 4. **config-auditor-patch** — 一時的な修正
 5. **config-auditor-ambiguity** — 曖昧なルール
 6. **config-auditor-concise** — 意味を変えないトークン削減
+
+In Phase 3.5, launch the implementer with the Task tool, subagent_type `audit-fix-implementer` — never substitute `general-purpose`, which would inherit this skill's model.
 
 ## Related: operational health
 
