@@ -17,7 +17,7 @@ Judge whether a web article's prompt-engineering advice should be adopted into t
 
 Check every reachable reaction to the article:
 
-- X replies and quote posts: read them with a browser tool when one is available (e.g. Claude in Chrome).
+- X replies and quote posts: read them with a browser tool (Claude in Chrome). In Claude Code, if no `mcp__claude-in-chrome__*` tools are loaded, search for `claude-in-chrome` with ToolSearch; if none exist, ask the user to run `/chrome`, then retry. On x.com `get_page_text` returns nothing: use `read_page` and scroll down first so replies load. Close tabs you opened.
 - Hatena Bookmark comments: `https://b.hatena.ne.jp/entry/json/<URL>`.
 - Hacker News: `https://hn.algolia.com/api/v1/search?query=<URL>&restrictSearchableAttributes=url`, then the matching item's comments.
 - The article's own comment section, and posts found by web search that respond to it.
