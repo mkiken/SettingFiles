@@ -24,6 +24,10 @@ class ArticlePromptImproveTest(unittest.TestCase):
         self.assertIn("ask the user to paste or confirm", self.reactions)
         self.assertIn("mark it unverified in the report", self.reactions)
 
+    def test_browser_tool_discovery_and_chrome_fallback(self):
+        for text in ("ToolSearch", "claude-in-chrome", "`/chrome`", "read_page"):
+            self.assertIn(text, self.reactions)
+
     def test_already_covered_claim_rejected(self):
         self.assertIn("already covered", self.judge)
 
