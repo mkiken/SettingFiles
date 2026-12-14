@@ -53,10 +53,13 @@ After agreement, prepare a verification design containing:
   point, plus any later evidence push's workflow reruns and alternatives.
 - Any unresolved design decisions, with concrete alternatives and a recommendation.
 
-Present the complete design to the user, then ask exactly:
+Present the complete design and numbered test case list to the user. Ask them
+to confirm that the cases cover what they want verified and flag any cases to
+add, remove, or change. Combine case confirmation and review selection in one
+question. Ask exactly:
 
-1. `3者すべてのレビューを実施する`
-2. `レビューなしで進める`
+1. `ケースに過不足なし・3者レビューを依頼する`
+2. `ケースに過不足なし・レビューなしで進める`
 3. `設計を修正する`
 
 For the first choice, show all three reviewers' roles, models and reasoning
@@ -67,11 +70,13 @@ verification or worktree creation. Do not ask for launch permission again.
 For the second choice, do not launch any reviewer; mark the choice and
 `未レビュー` in the final design and saved records. Resolve known safety
 concerns before proceeding even without review.
-For the third, revise the design, present it again and repeat this confirmation.
+For the third, revise the design, present the updated list and repeat this
+confirmation. Wait for explicit user confirmation of the case list before
+launching reviewers or proceeding without review.
 
 ## Independently review the design
 
-If all three reviews were selected, run all three on the presented design
+If all three reviews were selected, run all three on the user-confirmed design
 before presenting the final plan. Here, "no side effects" means no changes
 outside the approved temporary area and no effects on live services.
 
@@ -98,8 +103,10 @@ Treat the design as the object of review, not an endorsed safety conclusion.
 Exclude the parent's safety judgments, conversation history and the other
 reviewers' results. Keep each review independent, including subsequent rounds.
 
-Require read-only inspection of setup, dependency installation and lifecycle
-scripts, Git hooks and checkout filters, test child processes, inherited
+Require each reviewer to identify missing or redundant cases and check the
+expected results against the changed behavior. Require read-only inspection of
+setup, dependency installation and lifecycle scripts, Git hooks and checkout
+filters, test child processes, inherited
 environment and credentials, shared data, notifications and external writes.
 Check that the design's isolation measures reach the actual implementation and
 its subprocesses. Do not execute PR code or verification commands during review.
@@ -113,15 +120,17 @@ Apply `second-opinion` failure checks: non-zero exit, empty answer or missing
 final `__END_OF_ANSWER__` line means failure. Do not automatically substitute
 models or skip a review. Report the blocker and resolve it before proceeding.
 
-Check findings against their evidence and revise the design as needed. Send
-the same revised version to all three fresh, independent reviewers again.
+Check findings against their evidence and revise the design as needed. When
+cases are added, removed, or changed, present the updated list and obtain the
+user's explicit confirmation before starting another review round.
+Send the same revised version to all three fresh, independent reviewers again.
 Require all three completed reviews of the same final version with no unresolved
 concerns or missing information before presenting the final plan.
 No reviewer's approval or a majority vote can satisfy this gate.
 If findings change the agreed overview, present it again and obtain agreement.
-If the design or execution conditions change after final review, repeat all
-three independent reviews; if already approved, obtain design approval again as
-well.
+If the design or execution conditions change after final review, follow the
+same case confirmation and repeat all three independent reviews; if already
+approved, obtain design approval again as well.
 This also applies to later fix designs and changes during verification when all
 three reviews were selected. If review was skipped, resolve known safety
 concerns and obtain renewed design approval for changed scope, safety boundaries
@@ -136,10 +145,9 @@ concerns or missing information. If review was skipped, state the choice and
 `未レビュー`.
 
 Show the complete, current test case list in the final design, including any
-cases changed during review. Ask the user to confirm that the list covers what
-they want verified and to flag any cases to add, remove, or change. Incorporate
-requested changes and present the updated list for explicit approval before
-running any verification case.
+cases changed during review. If the user requests case changes, update the list
+and return to the case confirmation and applicable review before asking for
+execution approval again.
 
 In Plan Mode, present the final `<proposed_plan>` only after this process. Do not
 create a worktree or execute PR code until plan mode has ended and the user has
@@ -237,9 +245,10 @@ Stop execution, report the reproduction, evidence and proposed correction, then 
 2. `修正せず終了する`
 
 The first choice authorizes preparing a fix design, not immediate editing.
-Present that design with the updated test case list and obtain approval before
-fixing and re-verifying only in the verification worktree. Never transfer fixes
-to the original branch or PR.
+Present that design with the updated test case list and apply the same case
+confirmation when cases change, followed by the applicable review. Obtain final
+approval before fixing and re-verifying only in the verification worktree.
+Never transfer fixes to the original branch or PR.
 The second choice proceeds to reporting and the preservation decision below.
 
 ## Report and preserve
