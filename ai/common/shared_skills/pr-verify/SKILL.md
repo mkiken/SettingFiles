@@ -53,44 +53,48 @@ After agreement, prepare a verification design containing:
 
 Present the complete design to the user, then ask exactly:
 
-1. `両方のレビューを実施する`
+1. `3者すべてのレビューを実施する`
 2. `レビューなしで進める`
 3. `設計を修正する`
 
-For the first choice, show the reviewers' roles, models and reasoning effort,
-AI usage cost, and temporary input/output directory in this same confirmation.
+For the first choice, show all three reviewers' roles, models and reasoning
+effort, AI usage cost, and temporary input/output directory in this same
+confirmation.
 This choice authorizes only read-only review and those temporary files, not
 verification or worktree creation. Do not ask for launch permission again.
-For the second choice, do not launch either reviewer; mark the choice and
+For the second choice, do not launch any reviewer; mark the choice and
 `未レビュー` in the final design and saved records. Resolve known safety
 concerns before proceeding even without review.
 For the third, revise the design, present it again and repeat this confirmation.
 
 ## Independently review the design
 
-If both reviews were selected, run both on the presented design before presenting
-the final plan. Here, "no side effects" means no changes outside the approved
-temporary area and no effects on live services.
+If all three reviews were selected, run all three on the presented design
+before presenting the final plan. Here, "no side effects" means no changes
+outside the approved temporary area and no effects on live services.
 
-Use these two independent reviewers:
+Use these three independent reviewers:
 
-- From Codex: a fresh-context `gpt-6.2-sol` / `high` subagent and external
-  Claude `opus` / `high`.
-- From Claude: a fresh-context `opus` / `high` subagent and external
-  Codex `gpt-6.2-sol` / `high`.
+- From Codex: a fresh-context `gpt-6.2-sol` / `high` subagent, external Claude
+  `opus` / `high`, and external Gemini `gemini-4-neon` / `high`.
+- From Claude: a fresh-context `opus` / `high` subagent, external Codex
+  `gpt-6.2-sol` / `high`, and external Gemini `gemini-4-neon` / `high`.
 
 Explicitly set model and reasoning effort in the supported launch mechanism,
 including the Claude subagent. Do not inherit conversation history; for Codex
 use `fork_turns="none"`. If the required model or effort cannot be set, stop.
-Use `second-opinion` for the external CLI launch, read-only restrictions,
-brief format, session tracking and failure detection. Use the combined selection
-permission for both reviewers.
+Use `second-opinion` for the external CLI launches, read-only restrictions,
+brief format, session tracking and failure detection. Launch Gemini with the
+existing `second-opinion-gemini-4-neon-high` alias; verify that it resolves to
+`gemini-4-neon` / `high` before launch, and stop on a missing or mismatched
+alias. Use the combined selection permission for all three reviewers.
 
-Give both reviewers the same complete, versioned design, pinned PR base/head
-SHA, related code and configuration at those revisions, and unverified points.
+Give all three reviewers the same complete, versioned design, pinned PR
+base/head SHA, related code and configuration at those revisions, and unverified
+points.
 Treat the design as the object of review, not an endorsed safety conclusion.
 Exclude the parent's safety judgments, conversation history and the other
-reviewer's results. Keep each review independent, including subsequent rounds.
+reviewers' results. Keep each review independent, including subsequent rounds.
 
 Require read-only inspection of setup, dependency installation and lifecycle
 scripts, Git hooks and checkout filters, test child processes, inherited
@@ -100,30 +104,34 @@ its subprocesses. Do not execute PR code or verification commands during review.
 Each reviewer must return evidence, remaining concerns and unverified points,
 and explicitly assess whether the proposed side-effect boundaries hold.
 
-Stop before verification on unresolved side-effect concerns, missing information
-needed for judgment, unavailable CLIs, launch failure or incomplete responses.
+Stop before verification if any reviewer raises unresolved concerns or needed
+information is missing, or if any CLI is unavailable, launch fails or a response
+is incomplete.
 Apply `second-opinion` failure checks: non-zero exit, empty answer or missing
 final `__END_OF_ANSWER__` line means failure. Do not automatically substitute
 models or skip a review. Report the blocker and resolve it before proceeding.
 
 Check findings against their evidence and revise the design as needed. Send
-the same revised version to both fresh, independent reviewers again. Require
-both completed reviews of the same final version with no unresolved side-effect
+the same revised version to all three fresh, independent reviewers again.
+Require all three completed reviews of the same final version with no unresolved
 concerns or missing information before presenting the final plan.
-One reviewer's approval or a majority vote cannot satisfy this gate.
+No reviewer's approval or a majority vote can satisfy this gate.
 If findings change the agreed overview, present it again and obtain agreement.
-If the design or execution conditions change after final review, repeat both
-independent reviews; if already approved, obtain design approval again as well.
-This also applies to later fix designs and changes during verification when both
-reviews were selected. If review was skipped, resolve known safety concerns and
-obtain renewed design approval for changed scope, safety boundaries or test design.
+If the design or execution conditions change after final review, repeat all
+three independent reviews; if already approved, obtain design approval again as
+well.
+This also applies to later fix designs and changes during verification when all
+three reviews were selected. If review was skipped, resolve known safety
+concerns and obtain renewed design approval for changed scope, safety boundaries
+or test design.
 
 ## Present and approve the final design
 
-After the selected review path is complete, present the final design. If both
-reviews were selected, show both results and how findings were addressed; both
-must have completed on the same final version with no unresolved concerns or
-missing information. If review was skipped, state the choice and `未レビュー`.
+After the selected review path is complete, present the final design. If all
+three reviews were selected, show all three results and how findings were
+addressed; all must have completed on the same final version with no unresolved
+concerns or missing information. If review was skipped, state the choice and
+`未レビュー`.
 
 In Plan Mode, present the final `<proposed_plan>` only after this process. Do not
 create a worktree or execute PR code until plan mode has ended and the user has
@@ -166,12 +174,12 @@ worktree to make verification possible.
 
 All verification code, fixtures, fixes and generated files belong inside this
 worktree. Save the approved design and results under `.pr-verify/<run-id>/`,
-including design versions and the review choice. For both reviews, save reviewer
-models and reasoning efforts, both review results and responses to findings; for
-the skipped path, record `未レビュー`. If review records are in the approved
-temporary area, transfer them only after design approval. Check for existing files before
-writing. Keep credentials and real private
-data out of files, logs and commits. Use synthetic fixtures.
+including design versions and the review choice. For all three reviews, save
+reviewer models and reasoning efforts, all final-version review results and
+responses to findings; for the skipped path, record `未レビュー`. If review
+records are in the approved temporary area, transfer them only after design
+approval. Check for existing files before writing. Keep credentials and real
+private data out of files, logs and commits. Use synthetic fixtures.
 
 ## Publish early when execution requires it
 

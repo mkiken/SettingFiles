@@ -111,12 +111,12 @@ class PrVerifyContractTest(unittest.TestCase):
             "`この概要で進める`",
             "After agreement, prepare a verification design containing:",
             "Present the complete design to the user, then ask exactly:",
-            "`両方のレビューを実施する`",
+            "`3者すべてのレビューを実施する`",
             "`レビューなしで進める`",
             "3. `設計を修正する`",
             "## Independently review the design",
-            "Give both reviewers the same complete, versioned design",
-            "both completed reviews of the same final version",
+            "Give all three reviewers the same complete, versioned design",
+            "all three completed reviews of the same final version",
             "## Present and approve the final design",
             "present the final `<proposed_plan>`",
             "`承認して進める`",
@@ -132,7 +132,7 @@ class PrVerifyContractTest(unittest.TestCase):
             "AI usage cost, and temporary input/output directory in this same confirmation",
             "not verification or worktree creation",
             "Do not ask for launch permission again",
-            "do not launch either reviewer; mark the choice and `未レビュー`",
+            "do not launch any reviewer; mark the choice and `未レビュー`",
             "Resolve known safety concerns before proceeding even without review",
             "If findings change the agreed overview, present it again and obtain agreement",
             "Do not create a worktree or execute PR code until plan mode has ended",
@@ -145,14 +145,18 @@ class PrVerifyContractTest(unittest.TestCase):
     def test_reviewer_models_context_and_read_only_scope(self):
         content = " ".join((SKILL / "SKILL.md").read_text().split())
         for requirement in (
-            "From Codex: a fresh-context `gpt-6.2-sol` / `high` subagent and external Claude `opus` / `high`",
-            "From Claude: a fresh-context `opus` / `high` subagent and external Codex `gpt-6.2-sol` / `high`",
+            "From Codex: a fresh-context `gpt-6.2-sol` / `high` subagent, external Claude `opus` / `high`, and external Gemini `gemini-4-neon` / `high`",
+            "From Claude: a fresh-context `opus` / `high` subagent, external Codex `gpt-6.2-sol` / `high`, and external Gemini `gemini-4-neon` / `high`",
+            "Launch Gemini with the existing `second-opinion-gemini-4-neon-high` alias",
+            "verify that it resolves to `gemini-4-neon` / `high` before launch",
+            "stop on a missing or mismatched alias",
+            "Use the combined selection permission for all three reviewers",
             "Explicitly set model and reasoning effort",
             "including the Claude subagent",
             'use `fork_turns="none"`',
-            "same complete, versioned design, pinned PR base/head SHA, related code and configuration at those revisions, and unverified points",
-            "Exclude the parent's safety judgments, conversation history and the other reviewer's results",
-            "Use `second-opinion` for the external CLI launch",
+            "all three reviewers the same complete, versioned design, pinned PR base/head SHA, related code and configuration at those revisions, and unverified points",
+            "Exclude the parent's safety judgments, conversation history and the other reviewers' results",
+            "Use `second-opinion` for the external CLI launches",
             "read-only inspection of setup, dependency installation and lifecycle scripts",
             "Git hooks and checkout filters, test child processes",
             "inherited environment and credentials, shared data, notifications and external writes",
@@ -166,9 +170,9 @@ class PrVerifyContractTest(unittest.TestCase):
     def test_review_blockers_stop_verification_without_fallback(self):
         content = " ".join((SKILL / "SKILL.md").read_text().split())
         for requirement in (
-            "Stop before verification on unresolved side-effect concerns",
-            "missing information needed for judgment",
-            "unavailable CLIs, launch failure or incomplete responses",
+            "Stop before verification if any reviewer raises unresolved concerns",
+            "if any reviewer raises unresolved concerns or needed information is missing",
+            "if any CLI is unavailable, launch fails or a response is incomplete",
             "required model or effort cannot be set, stop",
             "non-zero exit, empty answer or missing final `__END_OF_ANSWER__` line means failure",
             "Do not automatically substitute models or skip a review",
@@ -177,19 +181,19 @@ class PrVerifyContractTest(unittest.TestCase):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, content)
 
-    def test_changed_design_requires_both_reviews_and_saved_evidence(self):
+    def test_changed_design_requires_all_three_reviews_and_saved_evidence(self):
         content = " ".join((SKILL / "SKILL.md").read_text().split())
         for requirement in (
             "Check findings against their evidence",
-            "same revised version to both fresh, independent reviewers again",
-            "both completed reviews of the same final version with no unresolved side-effect concerns or missing information",
-            "One reviewer's approval or a majority vote cannot satisfy this gate",
-            "design or execution conditions change after final review, repeat both independent reviews",
+            "same revised version to all three fresh, independent reviewers again",
+            "all three completed reviews of the same final version with no unresolved concerns or missing information",
+            "No reviewer's approval or a majority vote can satisfy this gate",
+            "design or execution conditions change after final review, repeat all three independent reviews",
             "if already approved, obtain design approval again",
             "later fix designs and changes during verification",
             "`.pr-verify/<run-id>/`",
             "design versions and the review choice",
-            "models and reasoning efforts, both review results and responses to findings",
+            "models and reasoning efforts, all final-version review results and responses to findings",
             "the skipped path, record `未レビュー`",
             "temporary area, transfer them only after design approval",
         ):
