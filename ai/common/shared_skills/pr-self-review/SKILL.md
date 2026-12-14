@@ -120,12 +120,26 @@ Preserve repository approval requirements, including destructive actions,
 public API changes, dependency additions, weakened validation and persistent
 prompt changes. Do not expand into unrelated pre-existing cleanup.
 
-For EVERY behavior change, including an obvious bug fix, present the proposed
-patch, before/after behavior, affected callers, planned test conditions and
-expected results. Obtain per-item approval using the platform's permitted user
-confirmation mechanism BEFORE editing. If behavior preservation is uncertain,
-require approval too. Unresolved specification or design choices need discussion
-rather than a guessed fix. Deferred or rejected repairs remain findings.
+For EVERY behavior change, including an obvious bug fix, require approval.
+If behavior preservation is uncertain, require approval too. When approval is
+required, present and confirm one item at a time. Immediately before asking,
+explain in the conversation:
+
+- The repository-relative file:line and evidence, the triggering condition, and
+  what happens today.
+- The proposed patch, what happens after the change, and the affected callers
+  and data.
+- The planned test conditions and expected results.
+
+Use the platform's permitted user confirmation mechanism BEFORE editing and
+wait for the decision before moving to the next item. For review findings, ask
+承認 / HTML に残す for the item just explained. On approval, perform and verify
+that repair before presenting the next item. On HTML に残す, leave that finding
+unedited for the review handoff. Deferred or rejected repairs remain findings.
+If a specification or design choice is unresolved, explain the options and
+their effects, settle the choice first, then seek approval for the specific
+patch. For CI repairs, use the same one-item flow with approval or stopping
+with the failure unresolved, as described in "Fix failing CI before review".
 
 After approval of a bug fix, establish a reproducing test before fixing it.
 Run repository-required targeted checks for every repair and inspect its callers

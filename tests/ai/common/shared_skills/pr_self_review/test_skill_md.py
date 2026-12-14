@@ -38,6 +38,22 @@ class SelfReviewContractTest(unittest.TestCase):
         ):
             self.assertIn(contract, text)
 
+    def test_repair_approval_is_detailed_and_serial(self):
+        text = (SKILL / "SKILL.md").read_text()
+        repair = " ".join(text.split("## Repair findings", 1)[1]
+                          .split("## Confirm commit and push", 1)[0].split())
+        for contract in (
+            "present and confirm one item at a time",
+            "repository-relative file:line and evidence",
+            "affected callers and data",
+            "planned test conditions and expected results",
+            "wait for the decision before moving to the next item",
+            "承認 / HTML に残す",
+            "leave that finding unedited for the review handoff",
+            "CI repairs, use the same one-item flow",
+        ):
+            self.assertIn(contract, repair)
+
     def test_ci_repairs_precede_review_and_require_published_passing_checks(self):
         text = " ".join((SKILL / "SKILL.md").read_text().split())
         for contract in (
