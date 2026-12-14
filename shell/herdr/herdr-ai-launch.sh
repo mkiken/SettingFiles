@@ -36,12 +36,15 @@ herdr pane run "$new" "$command" >/dev/null
 poll_interval="${HERDR_AI_LAUNCH_POLL_INTERVAL:-0.3}"
 detect_seconds="${HERDR_AI_LAUNCH_DETECT_SECONDS:-30}"
 detect_start=$SECONDS
+attempts=0
 while true; do
+  attempts=$((attempts + 1))
   if wait_out=$(herdr agent wait "$new" --until idle --until done --timeout 60000 2>&1); then
     break
   fi
   code=$(jq -r '.error.code // empty' <<<"$wait_out" 2>/dev/null || true)
-  if [[ "$code" != "agent_not_found" ]] || (( SECONDS - detect_start >= detect_seconds )); then
+  # $SECONDS は整数秒なので、秒境界をまたいでも最低1回は再試行する。
+  if [[ "$code" != "agent_not_found" ]] || (( attempts >= 2 && SECONDS - detect_start >= detect_seconds )); then
     detail=$(jq -r '(.error // {}) | "\(.code // "unknown"): \(.message // "")"' <<<"$wait_out" 2>/dev/null || echo "$wait_out")
     echo "herdr ai launch: ${command} の入力待ちを確認できませんでした (pane_id=${new}): ${detail}" >&2
     exit 1

@@ -122,8 +122,23 @@ def changed_paths(base=None, root=REPO_ROOT):
 
 
 def requires_full_suite(paths, deleted=False):
-    return deleted or any(path in {"tests/run_tests.py", "tests/support.py", "tests/dependencies.toml"}
-                          or (path.startswith("tests/") and path.endswith("/__init__.py")) for path in paths)
+    return deleted or any(path in {"tests/run_tests.py", "tests/support.py"} for path in paths)
+
+
+def read_base_dependency_map(base="HEAD", root=REPO_ROOT):
+    """比較元リビジョンの [extra_tests] を返す。比較元にファイルが無ければ空。"""
+    def git(*args):
+        try:
+            return subprocess.run(["git", *args], cwd=root, check=True, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE).stdout
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise ValueError(f"Reading dependencies.toml at {base} failed: {error}") from error
+    if not git("ls-tree", base, "--", "tests/dependencies.toml").strip():
+        return {}
+    try:
+        return tomllib.loads(git("show", f"{base}:tests/dependencies.toml").decode()).get("extra_tests", {})
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+        raise ValueError(f"Parsing dependencies.toml at {base} failed: {error}") from error
 
 
 def normalize_name(value):
@@ -213,7 +228,7 @@ def load_dependency_map(map_path=DEPENDENCY_MAP_PATH, root=REPO_ROOT, test_ids=N
     return entries, untested
 
 
-def selected_test_paths(source_paths, test_dir=TEST_DIR, dependency_map=None):
+def selected_test_paths(source_paths, test_dir=TEST_DIR, dependency_map=None, base="HEAD"):
     dependency_map = dependency_map if dependency_map is not None else load_dependency_map()[0]
     selected = set()
     unmatched = []
@@ -224,6 +239,15 @@ def selected_test_paths(source_paths, test_dir=TEST_DIR, dependency_map=None):
         source_file = REPO_ROOT / source
         if source_string.startswith("tests/") and source_file.name.startswith("test_") and source_file.suffix == ".py":
             direct.append(source_file)
+        elif source_string.startswith("tests/") and source.name == "__init__.py":
+            # パッケージ配下のテストを全て選ぶ
+            direct.extend(sorted(test_dir.joinpath(*source.parts[1:-1]).rglob("test_*.py")))
+        elif source_string == "tests/dependencies.toml":
+            # 比較元から追加・変更された [extra_tests] エントリの対象だけを選ぶ
+            base_map = read_base_dependency_map(base)
+            for entry, targets in dependency_map.items():
+                if base_map.get(entry) != targets:
+                    direct.extend(REPO_ROOT / normalize_repo_path(target) for target in targets)
         else:
             prefix = test_path_prefix_for_source(source, test_dir)
             direct.extend([prefix.with_suffix(".py"), *sorted(prefix.parent.glob(f"{prefix.name}__*.py"))])
@@ -242,8 +266,8 @@ def selected_test_paths(source_paths, test_dir=TEST_DIR, dependency_map=None):
     return sorted(selected), unmatched
 
 
-def select_test_ids(source_paths, test_ids, test_dir=TEST_DIR, dependency_map=None):
-    paths, unmatched = selected_test_paths(source_paths, test_dir, dependency_map)
+def select_test_ids(source_paths, test_ids, test_dir=TEST_DIR, dependency_map=None, base="HEAD"):
+    paths, unmatched = selected_test_paths(source_paths, test_dir, dependency_map, base)
     modules = {test_module_name(path, test_dir) for path in paths}
     selected = [
         test_id
@@ -383,10 +407,11 @@ def main(argv=None):
         dependencies, untested = load_dependency_map(test_ids=test_ids)
         paths, deleted = changed_paths(args.base) if args.changed else (args.paths, False)
         if paths is not None:
+            base = (args.base if args.changed else None) or "HEAD"
             if not paths:
                 print("No changed paths; no tests run")
                 return 0
-            selected, selected_paths, unmatched = select_test_ids(paths, test_ids, dependency_map=dependencies)
+            selected, selected_paths, unmatched = select_test_ids(paths, test_ids, dependency_map=dependencies, base=base)
             excluded = {path: untested[path] for path in unmatched if path in untested}
             unmatched = [path for path in unmatched if path not in excluded]
             details = []
@@ -396,9 +421,9 @@ def main(argv=None):
                 elif path in unmatched:
                     details.append(f"{path!r}: no mapped tests")
                 else:
-                    mapped, _ = selected_test_paths([path], dependency_map=dependencies)
+                    mapped, _ = selected_test_paths([path], dependency_map=dependencies, base=base)
                     reasons = []
-                    if selected_test_paths([path], dependency_map={})[0]:
+                    if selected_test_paths([path], dependency_map={}, base=base)[0]:
                         reasons.append("naming convention")
                     if path in dependencies:
                         reasons.append("extra dependency")

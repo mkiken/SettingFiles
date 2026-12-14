@@ -86,9 +86,60 @@ class RunTestsTest(unittest.TestCase):
 
     def test_full_suite_triggers_include_shared_files_and_deletion(self):
         self.assertTrue(run_tests.requires_full_suite(["tests/support.py"]))
-        self.assertTrue(run_tests.requires_full_suite(["tests/pkg/__init__.py"]))
+        self.assertTrue(run_tests.requires_full_suite(["tests/run_tests.py"]))
         self.assertTrue(run_tests.requires_full_suite(["any"], deleted=True))
+        self.assertFalse(run_tests.requires_full_suite(["tests/dependencies.toml"]))
+        self.assertFalse(run_tests.requires_full_suite(["tests/pkg/__init__.py"]))
         self.assertFalse(run_tests.requires_full_suite(["shell/example.sh"]))
+
+    def test_init_change_selects_tests_under_package(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            test_dir = Path(temp_dir) / "tests"
+            for name in ("pkg/test_a.py", "pkg/sub/test_b.py", "pkg/other.py", "empty/other.py"):
+                path = test_dir / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("")
+            selected, unmatched = run_tests.selected_test_paths(["tests/pkg/__init__.py"], test_dir, {})
+            self.assertEqual(selected, [test_dir / "pkg/sub/test_b.py", test_dir / "pkg/test_a.py"])
+            self.assertFalse(unmatched)
+            selected, unmatched = run_tests.selected_test_paths(["tests/empty/__init__.py"], test_dir, {})
+            self.assertEqual((selected, unmatched), ([], ["tests/empty/__init__.py"]))
+
+    def test_dependencies_toml_change_selects_added_and_changed_entries(self):
+        tests = sorted(run_tests.TEST_DIR.rglob("test_*.py"))[:5]
+        t1, t2, t3, t4, t5 = (f"tests/{path.relative_to(run_tests.TEST_DIR).as_posix()}" for path in tests)
+        base_map = {"a": [t1], "b": [t2], "c": [t3]}
+        current = {"a": [t1], "b": [t4], "d": [t5]}
+        with mock.patch.object(run_tests, "read_base_dependency_map", return_value=base_map) as read_base:
+            selected, unmatched = run_tests.selected_test_paths(["tests/dependencies.toml"], dependency_map=current, base="abc")
+            read_base.assert_called_once_with("abc")
+        self.assertEqual(selected, sorted([tests[3], tests[4]]))
+        self.assertFalse(unmatched)
+        with mock.patch.object(run_tests, "read_base_dependency_map", return_value={}):
+            selected, _ = run_tests.selected_test_paths(["tests/dependencies.toml"], dependency_map=current)
+        self.assertEqual(selected, sorted([tests[0], tests[3], tests[4]]))
+
+    def test_read_base_dependency_map_handles_missing_file_and_git_failure(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            def git(*args):
+                return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, env=sanitized_env())
+            with self.assertRaises(ValueError):
+                run_tests.read_base_dependency_map("HEAD", root=root)
+            git("init", "-q")
+            git("config", "user.email", "test@example.invalid")
+            git("config", "user.name", "Test")
+            (root / "file").write_text("x")
+            git("add", "file")
+            git("commit", "-qm", "base")
+            self.assertEqual(run_tests.read_base_dependency_map("HEAD", root=root), {})
+            (root / "tests").mkdir()
+            (root / "tests/dependencies.toml").write_text('[extra_tests]\n"a" = ["tests/test_x.py"]\n')
+            git("add", "tests")
+            git("commit", "-qm", "map")
+            self.assertEqual(run_tests.read_base_dependency_map("HEAD", root=root), {"a": ["tests/test_x.py"]})
+            with self.assertRaises(ValueError):
+                run_tests.read_base_dependency_map("invalid-rev", root=root)
 
     def test_config_audit_dispatch_reads_shared_core_and_adapters(self):
         expected = run_tests.TEST_DIR / "ai/codex/skills/config_audit/test_skill_head_md__dispatch_contract.py"
