@@ -319,6 +319,7 @@
 
 "tests/ai/codex/skills/review_merge/__init__.py" = ["tests/test_run_tests.py"]
 "tests/ai/common/shared_skills/simplenote_note/__init__.py" = ["tests/ai/common/shared_skills/simplenote_note/test_skill_md.py"]
+"tests/ai/common/shared_skills/article_prompt_improve/__init__.py" = ["tests/ai/common/shared_skills/article_prompt_improve/test_skill_md.py"]
 
 "shell/common/pr/generate_review_report.py" = [
   "tests/ai/common/test_review_merge_core_md__carryover_values.py",
