@@ -174,6 +174,8 @@ When a turn created commits or pushed, include a `### Commit / Push` section (`#
 
 When creating a PR or rewriting its body, use the `pr-create-by-branch` skill or the `pr-body` skill/command; they carry the PR rules.
 
+When bringing up an existing comment the user did not specify, include a direct link to that comment beside its summary or proposed response, including in skill outputs. Use the permalink from the source. If it is unavailable, say so and give the comment ID if known.
+
 # Destructive-Command Verification Safety
 
 When verifying newly written code or shell functions that invoke destructive commands (`git restore`, `git clean`, `rm`, force-overwrite, etc.), never run that verification against a real project repository — set up a disposable throwaway repo/directory (e.g. `mktemp -d` + `git init`) and exercise the code there instead. When mocking a confirmation gate (e.g. a `confirm` function) to test the flow, also mock or stub out the destructive commands gated behind it — mocking only the gate while leaving real destructive commands live is not a safe test.

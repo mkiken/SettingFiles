@@ -106,7 +106,7 @@ Output only findings that require a concrete response: code changes, test additi
 
 ### Existing Comment Deduplication
 
-Before finalizing each finding, check whether it is already covered by an existing PR comment (fetched as NDJSON per the workflow above; fields: `id`, `kind`, `path`, `line`, `body`, `author`, `is_self`, `ai_origin`, `is_resolved`, `is_outdated`):
+Before finalizing each finding, check whether it is already covered by an existing PR comment (fetched as NDJSON per the workflow above; fields: `id`, `html_url`, `kind`, `path`, `line`, `body`, `author`, `is_self`, `ai_origin`, `is_resolved`, `is_outdated`):
 
 1. **Mark as duplicate** when: same `path` + line within ±5 AND same root cause, OR same target symbol/concept addressable by the same fix.
 2. **Do NOT skip**: same problem type at a different file, or a more specific finding requiring a different fix.
@@ -213,7 +213,7 @@ Use this skeleton, omitting empty sections and empty priority levels. The callin
 
 ## [既コメント済] スキップした指摘
 
-- **[path:line]** 領域: <area> / 既存コメント ID: <id> (resolved=<bool>, ai_origin=<value>) — <reason>
+- **[path:line]** 領域: <area> / 既存コメント ID: [<id>](<html_url>) (resolved=<bool>, ai_origin=<value>) — <reason>
 
 ## 総合評価
 
@@ -223,6 +223,8 @@ Use this skeleton, omitting empty sections and empty priority levels. The callin
 ```
 
 When `## 総合評価` is present, place `## [既コメント済] スキップした指摘` immediately before it, one line per skipped finding as shown; omit the section when nothing was skipped. `## 総合評価` states the merge verdict line plus a short overall comment.
+
+Use the matched comment's `html_url` for the ID link. If it is unavailable, show the plain ID and say `リンク取得不可`.
 
 If no actionable findings and no duplicates remain, output only (no skeleton, no 総合評価):
 

@@ -26,6 +26,8 @@ class PrReviewDedupOnlyFormatTest(unittest.TestCase):
             with self.subTest(skill=skill):
                 content = (REPO_ROOT / "ai/codex/skills" / skill / "SKILL.md").read_text(encoding="utf-8")
                 self.assertIn("対応が必要な新規指摘はありません。", content)
+                self.assertIn("既存コメント ID: [<id>](<html_url>)", content)
+                self.assertIn("`リンク取得不可`", content)
 
 
 if __name__ == "__main__":

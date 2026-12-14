@@ -44,7 +44,7 @@ Use this skeleton, omitting empty sections and empty priority levels. The callin
 
 ## [既コメント済] スキップした指摘
 
-- **[path:line]** 領域: <area> / 既存コメント ID: <id> (resolved=<bool>, ai_origin=<value>) — <reason>
+- **[path:line]** 領域: <area> / 既存コメント ID: [<id>](<html_url>) (resolved=<bool>, ai_origin=<value>) — <reason>
 
 ## 総合評価
 
@@ -54,6 +54,8 @@ Use this skeleton, omitting empty sections and empty priority levels. The callin
 ```
 
 When `## 総合評価` is present, place `## [既コメント済] スキップした指摘` immediately before it, one line per skipped finding as shown; omit the section when nothing was skipped. `## 総合評価` states the merge verdict line plus a short overall comment.
+
+Use the matched comment's `html_url` for the ID link. If it is unavailable, show the plain ID and say `リンク取得不可`.
 
 If no actionable findings and no duplicates remain, output only (no skeleton, no 総合評価):
 

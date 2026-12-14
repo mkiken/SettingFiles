@@ -53,10 +53,15 @@ when `__typename` is `Bot` or the login ends with `[bot]`; else `self` when it
 equals `gh api user --jq .login`; else `other` (bot wins over self). This
 applies to all three kinds.
 
+Link each item's summary in the skip list, its proposed response or decision
+prompt, reply preview, and final table row. Use the root comment's `url` for a
+thread, the review's `url` for a review body, and `html_url` for an issue
+comment. If the direct link is unavailable, say so and include the ID if known.
+
 ## Skip selection
 
 Before anything else, list items as `n. [thread|review-body|issue-comment]
-[path:line or -] @author (role, outdated, already-replied-by-me) summary`. Ask
+[path:line or -] @author (role, outdated, already-replied-by-me) [summary](<comment-url>)`. Ask
 which numbers to skip (none / numbers) via the platform's user-confirmation
 mechanism. Skipped items are untouched. Stop if none remain.
 
@@ -121,5 +126,5 @@ nothing. Never force-push.
   PULL_NUMBER = the PR number and PR_BODY_DOCS = `ai/common/pr_body_core.md`
   and `pr_body_format.md`. A failure here keeps the push and replies.
 
-Finish with a per-item table: kind / skipped / commit / reply / resolve, plus PR body
+Finish with a per-item table: comment / kind / skipped / commit / reply / resolve, plus PR body
 result. State that nothing is pushed if the user chose "nothing".

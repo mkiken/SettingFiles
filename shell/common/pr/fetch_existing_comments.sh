@@ -3,7 +3,7 @@
 # Usage: fetch_existing_comments.sh <pr_number>
 #
 # Output fields per line:
-#   id, kind (inline|issue|review_summary), path, line, start_line, side,
+#   id, kind (inline|issue|review_summary), html_url, path, line, start_line, side,
 #   body, author, is_self, ai_origin (claude|codex|gemini|null),
 #   is_resolved, is_outdated, thread_id, in_reply_to_id, created_at
 #
@@ -59,6 +59,7 @@ emit() {
     {
       id: .id,
       kind: $kind,
+      html_url: (.html_url // null),
       path: (.path // null),
       line: (.line // .original_line // null),
       start_line: (.start_line // .original_start_line // null),

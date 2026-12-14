@@ -26,5 +26,13 @@ class PullRequestsPointerTest(unittest.TestCase):
                 self.assertNotIn("# PR Review Focus Points", content)
 
 
+class ExistingCommentLinkTest(unittest.TestCase):
+    def test_link_policy_is_shared_and_exempts_user_specified_comments(self):
+        prompt = (REPO_ROOT / "ai/common/prompt_base.md").read_text()
+        self.assertIn("an existing comment the user did not specify", prompt)
+        self.assertIn("Use the permalink from the source", prompt)
+        self.assertIn("If it is unavailable, say so and give the comment ID if known", prompt)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -54,6 +54,15 @@ class PrCommentImplementBatchContractTest(unittest.TestCase):
             with self.subTest(contract=contract):
                 self.assertIn(contract, text)
 
+    def test_link_existing_comments_at_each_decision_point(self):
+        text = " ".join((SKILL / "SKILL.md").read_text().split())
+        self.assertIn("[summary](<comment-url>)", text)
+        self.assertIn("its proposed response or decision prompt", text)
+        self.assertIn("the root comment's `url`", text)
+        self.assertIn("the review's `url`", text)
+        self.assertIn("`html_url` for an issue comment", text)
+        self.assertIn("If the direct link is unavailable, say so", text)
+
     def test_referenced_sections_still_exist(self):
         self.assertIn("Decide whether the comment should be acted on", ANALYSIS.read_text())
         finalization = FINALIZATION.read_text()

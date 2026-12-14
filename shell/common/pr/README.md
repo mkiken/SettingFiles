@@ -49,6 +49,7 @@ bash ~/.config/ai-pr/bin/fetch_existing_comments.sh <pr_number>
 |---|---|---|
 | `id` | number | GitHub comment ID |
 | `kind` | string | `inline`, `issue`, or `review_summary` |
+| `html_url` | string\|null | Direct link to the existing comment or review body |
 | `path` | string\|null | File path (inline only) |
 | `line` | number\|null | Line number (inline only) |
 | `start_line` | number\|null | Start line for multi-line comments |
