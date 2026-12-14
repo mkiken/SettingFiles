@@ -115,6 +115,13 @@ cl-pr-comment-implement-batch-self() {
 }
 alias cl-pcibs='cl-pr-comment-implement-batch-self'
 
+# 承認フローがあり、X返信の取得にClaude in Chromeを使うため --chrome を付け、権限バイパスは付けない
+cl-article-prompt-improve() {
+    clo --chrome "/article-prompt-improve${*:+ $*}"
+}
+alias cl-apim='cl-article-prompt-improve'
+alias apim='cl-article-prompt-improve'
+
 cl-review-merge() {
     local run_dir="$1"
     if [[ -z "$run_dir" ]]; then
