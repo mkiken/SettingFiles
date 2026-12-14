@@ -18,7 +18,21 @@ section "Repair findings". Follow the batch skill's "Establish the target",
 
 ## Changed flow
 
-1. Establish the target and collect items as the batch skill does.
+1. Establish the target and collect items as the batch skill does. Before
+   choosing a flow or analyzing items, drop an item only when its latest reply
+   is by `self` and explicitly confirms completed work on the finding.
+   - For a review thread, use replies after the root and compare `createdAt`.
+     Treat a full `comments(first:100)` result as incomplete because it may omit
+     later replies.
+   - For a review body or issue comment, use later PR issue comments from any
+     author that explicitly reply to the original item's URL in their reply
+     header or text. Use the latest by posting time. An incidental link or
+     an unrelated later PR comment is insufficient.
+   - Keep an item if another author replied last. Also keep and route uncertain
+     cases to `approval` when reply attribution, order, coverage or completion
+     is unclear, including acknowledgments, promises and partial fixes.
+   - Omit dropped items from numbering, confirmations, reply previews and the
+     final table. If no items remain, stop without asking for confirmation.
 2. Do not ask for the flow. Use the batch skill's "Choose flow" recommendation
    (Inline when every thread is a small, local fix as defined there, else Subagents).
 3. Analyze every thread first with the Analyst brief and classify it:
@@ -28,7 +42,8 @@ section "Repair findings". Follow the batch skill's "Establish the target",
      checks. Confidence or a "bad practice" label alone is insufficient.
    - `approval`: everything else, including every behavior change (even an
      obvious bug fix), uncertain behavior preservation, `reject`,
-     `already-satisfied` and `needs-user-decision`.
+     `already-satisfied`, `needs-user-decision`, and uncertain replies retained
+     in step 1. Explain what is uncertain when asking about those replies.
 4. Skip selection: list all threads as the batch skill does, marking `auto`
    ones as "auto-fix planned". `auto` threads are not skip candidates. Ask which
    `approval` threads to skip (none / numbers). Skip the question when there are

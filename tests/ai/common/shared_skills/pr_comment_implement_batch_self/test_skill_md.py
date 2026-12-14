@@ -39,6 +39,19 @@ class PrCommentImplementBatchSelfContractTest(unittest.TestCase):
             self.assertIn(f"## {section}", batch)
         self.assertIn("## Repair findings", SELF_REVIEW.read_text())
 
+    def test_handled_replies_are_filtered_before_analysis_and_selection(self):
+        steps = (SKILL / "SKILL.md").read_text().split("## Changed flow\n", 1)[1]
+        filtering_step = steps.split("\n2. ", 1)[0]
+        for contract in (
+            "latest reply is by `self` and explicitly confirms completed work",
+            "review body or issue comment",
+            "original item's URL",
+            "numbering, confirmations, reply previews and the final table",
+            "stop without asking for confirmation",
+        ):
+            self.assertIn(contract, " ".join(filtering_step.split()))
+        self.assertIn("route uncertain cases to `approval`", " ".join(steps.split()))
+
 
 if __name__ == "__main__":
     unittest.main()
