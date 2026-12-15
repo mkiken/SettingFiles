@@ -51,6 +51,12 @@ git() {
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--prompt review-subagents worktree> ", result.stderr)
 
+    def test_plain_picker_does_not_advertise_target_keys(self):
+        snippet = f'{self.FAKE_FILTER}{self.FAKE_GIT_WORKTREE_LIST}_filter_git_worktree_path'
+        result = run_zsh(snippet)
+        self.assertIn("--header worktreeを選択 ", result.stderr)
+        self.assertNotIn("C-o: tab", result.stderr)  # Target actions require --target-picker.
+
     def test_unknown_flag_still_rejected(self):
         # --target-picker / --label-prefix以外は従来どおりUsageエラーで拒否する
         result = run_zsh("_filter_git_worktree_path --bogus-flag")

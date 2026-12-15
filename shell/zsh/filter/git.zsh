@@ -936,13 +936,15 @@ function _filter_git_worktree_path() {
   local -a filter_args=(--bind 'load:reload-sync(eval "$_WT_PR_SCRIPT")+unbind(load)')
   local -x _WT_PR_LIST="$worktrees" _WT_PR_SCRIPT
   _WT_PR_SCRIPT=$(_filter_worktree_pr_reload_script)
+  local header="worktreeを選択"
   if $target_picker; then
     filter_args+=(--expect=ctrl-o,ctrl-s,ctrl-v)
+    header="worktreeを選択 | Enter: workspace | C-o: tab | C-s: 横split | C-v: 縦split"
   fi
 
   local selected
   selected=$(print -r -- "$worktrees" | filter \
-    --header "worktreeを選択 | Enter: workspace | C-o: tab | C-s: 横split | C-v: 縦split" \
+    --header "$header" \
     --header-lines 1 \
     --prompt "${label_prefix:+$label_prefix }worktree> " \
     --delimiter $'\t' \
@@ -1010,6 +1012,45 @@ function _filter_zoxide_git_worktree_path() {
   fi
 
   print -r -- "$worktree_path"
+}
+
+function _herdr_open_worktree_ide() {
+  local worktree_path app config_status
+  worktree_path=$(_filter_zoxide_git_worktree_path) || return $?
+  app=$(git -C "$worktree_path" config --local --get settingfiles.ide-app)
+  config_status=$?
+  if (( config_status != 0 && config_status != 1 )); then
+    echo "IDE設定を読み込めませんでした" >&2
+    return "$config_status"
+  fi
+
+  local selected=false
+  if [[ ! -d "$app" ]]; then
+    local -a app_roots=()
+    local root apps
+    for root in /Applications "$HOME/Applications"; do
+      [[ -d "$root" ]] && app_roots+=("$root")
+    done
+    if (( ${#app_roots[@]} )); then
+      apps=$(find -H "${app_roots[@]}" -name '*.app' \( -type d -o -type l \) -prune -print)
+    fi
+    if [[ -z "$apps" ]]; then
+      echo "選択可能なアプリがありません" >&2
+      return 1
+    fi
+    app=$(print -r -- "$apps" | filter +m --prompt 'IDE> ')
+    [[ -n "$app" ]] || return $EXIT_CODE_SIGINT
+    selected=true
+  fi
+
+  if ! open -a "$app" "$worktree_path"; then
+    echo "IDEを起動できませんでした: $app" >&2
+    return 1
+  fi
+  if $selected && ! git -C "$worktree_path" config --local settingfiles.ide-app "$app"; then
+    echo "IDE設定を保存できませんでした: $app" >&2
+    return 1
+  fi
 }
 
 # zoxideからリポジトリとworktreeを選択して移動する

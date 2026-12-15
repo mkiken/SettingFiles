@@ -77,6 +77,14 @@ width = "99%"
 height = "99%"
 
 [[keys.command]]
+key = "prefix+i"
+type = "popup"
+command = "$HOME/.herdr/scripts/herdr-popup-run.sh zsh -ilc \"_herdr_open_worktree_ide\""
+description = "open repository worktree in IDE"
+width = "90%"
+height = "90%"
+
+[[keys.command]]
 key = "prefix+shift+f"
 type = "popup"
 command = "$HOME/.herdr/scripts/herdr-popup-run.sh zsh -ilc \"_herdr_pick_worktree_target\""
