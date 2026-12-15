@@ -17,6 +17,11 @@ class CodexReviewAliasTest(unittest.TestCase):
             ("cxmx 'two words'", ["--model", "gpt-6.3-astra", "-c", 'model_reasoning_effort="high"', "two words"]),
             ("cxl 'two words'", ["--model", "gpt-6-luna", "two words"]),
             ("cxr 'session id'", ["resume", "session id"]),
+            ("cxsr 'session id'", ["--model", "gpt-6.2-sol", "resume", "session id"]),
+            ("cxar 'session id'", ["--model", "gpt-6.3-astra", "resume", "session id"]),
+            ("cxtr 'session id'", ["--model", "gpt-6.1-terra", "resume", "session id"]),
+            ("cxlr 'session id'", ["--model", "gpt-6-luna", "resume", "session id"]),
+
         ):
             for exit_code in (0, 7):
                 with self.subTest(command=command, exit_code=exit_code):

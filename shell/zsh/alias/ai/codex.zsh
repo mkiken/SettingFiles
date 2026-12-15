@@ -53,6 +53,14 @@ cxmx() {
 
 cxr() { cx resume "$@" }
 
+cxsr() { cxs resume "$@" }
+
+cxar() { cxa resume "$@" }
+
+cxtr() { cxt resume "$@" }
+
+cxlr() { cxl resume "$@" }
+
 cxmxr() { cxmx resume "$@" }
 
 cx-pr-body() {
@@ -156,8 +164,9 @@ cx-audit-fix() {
 
 alias cx-pr-comment-review='noglob _cx-pr-comment-review'
 alias cx-pcr='noglob _cx-pr-comment-review'
+alias cxs-pcr='noglob _cx-pr-comment-review'
 _cx-pr-comment-review() {
-    cxs -c 'model_reasoning_effort="high"' --dangerously-bypass-approvals-and-sandbox "\$pr-comment-review $*"
+    cxs -c 'model_reasoning_effort="medium"' --dangerously-bypass-approvals-and-sandbox "\$pr-comment-review $*"
 }
 
 alias cx-pr-comment-implement='noglob _ai_pci_route _cx-pr-comment-implement'

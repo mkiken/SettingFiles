@@ -149,6 +149,16 @@ class ClReviewPostFixAliasTest(unittest.TestCase):
         self.assertEqual(captured[-1], "/audit-fix RUN")
 
 
+class ClaudeResumeAliasTest(unittest.TestCase):
+    def test_model_resume_aliases_forward_arguments(self):
+        for command, model in (("clsr", "sonnet"), ("clhr", "haiku")):
+            with self.subTest(command=command):
+                self.assertEqual(
+                    run_claude_alias(f"{command} 'session id'"),
+                    ["claude", "--allow-dangerously-skip-permissions", "--model", model, "--resume", "session id"],
+                )
+
+
 class PrCommentImplementAliasTest(unittest.TestCase):
     URL = "https://github.com/acme/widget/pull/42#discussion_r123"
     EXTRA = "fix only the failing path"
@@ -413,7 +423,9 @@ class ReviewEntrypointEffortPolicyTest(unittest.TestCase):
             ("cx-pr-review 123 focus on errors", "gpt-6.2-sol", "medium", "$pr-review PR #123 をレビューして focus on errors"),
             ("cxmx-pr-review 123 focus on errors", "gpt-6.3-astra", "high", "$pr-review PR #123 をレビューして focus on errors"),
             ("cx-pr-review-subagent 123 focus on errors", "gpt-6.2-sol", "high", "$pr-review-subagents PR #123 をレビューして focus on errors"),
-            ("cx-pcr https://github.com/acme/widget/pull/42#discussion_r123 focus", "gpt-6.2-sol", "high", "$pr-comment-review https://github.com/acme/widget/pull/42#discussion_r123 focus"),
+            ("cx-pcr https://github.com/acme/widget/pull/42#discussion_r123 focus", "gpt-6.2-sol", "medium", "$pr-comment-review https://github.com/acme/widget/pull/42#discussion_r123 focus"),
+            ("cxs-pcr https://github.com/acme/widget/pull/42#discussion_r123 focus", "gpt-6.2-sol", "medium", "$pr-comment-review https://github.com/acme/widget/pull/42#discussion_r123 focus"),
+            ("cx-pr-comment-review https://github.com/acme/widget/pull/42#discussion_r123 focus", "gpt-6.2-sol", "medium", "$pr-comment-review https://github.com/acme/widget/pull/42#discussion_r123 focus"),
         )
 
         for command, model, effort, prompt in cases:

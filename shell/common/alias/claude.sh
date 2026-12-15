@@ -53,6 +53,10 @@ clr() { cl --resume "$@"; }
 
 clor() { clo --resume "$@"; }
 
+clsr() { cls --resume "$@"; }
+
+clhr() { clh --resume "$@"; }
+
 clfr() { clf --resume "$@"; }
 
 cl-web-summary() {
