@@ -289,6 +289,8 @@ class ClaudeModelSelectionTest(unittest.TestCase):
         cases = (
             ("cloeh task", "opus"),
             ("clseh task", "sonnet"),
+            ("clfeh task", "fable"),
+            ("clheh task", "haiku"),
             ("clmx task", "opus"),
         )
 

@@ -33,6 +33,14 @@ clh() {
     cl --model 'haiku' "$@"
 }
 
+clfeh() {
+    clf --effort high "$@"
+}
+
+clheh() {
+    clh --effort high "$@"
+}
+
 clmx() {
     cloeh "$@"
 }

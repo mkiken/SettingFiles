@@ -28,9 +28,17 @@ cxs() {
     cx --model gpt-6.2-sol "$@"
 }
 
+cxseh() {
+    cxs -c 'model_reasoning_effort="high"' "$@"
+}
+
 # `a` selects Astra.
 cxa() {
     cx --model gpt-6.3-astra "$@"
+}
+
+cxaeh() {
+    cxa -c 'model_reasoning_effort="high"' "$@"
 }
 
 # `t` selects Terra.
@@ -45,6 +53,10 @@ cxteh() {
 # `l` selects Luna.
 cxl() {
     cx --model gpt-6-luna "$@"
+}
+
+cxleh() {
+    cxl -c 'model_reasoning_effort="high"' "$@"
 }
 
 cxmx() {

@@ -7,8 +7,8 @@ local AI_AGENTS = { claude = true, codex = true, gemini = true }
 -- 同タブに AI ペインが無いときの起動候補。新ペインの対話 zsh でそのまま実行されるため、
 -- エイリアスに引数を足してモデルや effort を固定した行も書ける。
 M.launch_commands = {
-  "clo", "cls", "clf", "clh", "cloeh", "clseh", "cleh", "clmx",
-  "cxs", "cxa", "cxt", "cxl", "cxeh", "cxteh", "cxmx",
+  "clo", "cls", "clf", "clh", "cloeh", "clseh", "clfeh", "clheh", "cleh", "clmx",
+  "cxs", "cxa", "cxt", "cxl", "cxeh", "cxseh", "cxaeh", "cxteh", "cxleh", "cxmx",
   "gmh", "gmn", "gmc", "gmmx",
 }
 

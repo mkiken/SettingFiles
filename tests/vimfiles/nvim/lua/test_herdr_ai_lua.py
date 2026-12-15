@@ -199,8 +199,8 @@ class HerdrAiTest(unittest.TestCase):
         self.run_nvim([pane(SELF_PANE, SELF_TAB, None, "/x")], "12G<Space>at")
         offered = set(json.loads(self.items.read_text()))
         expected = {
-            "clo", "cls", "clf", "clh", "cloeh", "clseh", "cleh", "clmx",
-            "cxs", "cxa", "cxt", "cxl", "cxeh", "cxteh", "cxmx",
+            "clo", "cls", "clf", "clh", "cloeh", "clseh", "clfeh", "clheh", "cleh", "clmx",
+            "cxs", "cxa", "cxt", "cxl", "cxeh", "cxseh", "cxaeh", "cxteh", "cxleh", "cxmx",
             "gmh", "gmn", "gmc", "gmmx",
         }
         self.assertEqual(offered, expected)
