@@ -25,7 +25,7 @@ class PrCommentImplementBatchContractTest(unittest.TestCase):
         text = (SKILL / "SKILL.md").read_text()
         for contract in (
             "isResolved", "reviewThreads", "Skip selection", "/replies",
-            "resolveReviewThread", "bot/self threads whose reply succeeded",
+            "resolveReviewThread",
             "Inline", "read-only subagent", "Never force-push",
             "analysis-design.md", "Offer a PR body update",
         ):
@@ -69,6 +69,32 @@ class PrCommentImplementBatchContractTest(unittest.TestCase):
         self.assertIn("Offer a PR body update", finalization)
         self.assertIn("> 返信対象: [{one-line paraphrase}]({REPLY_REF_URL})", finalization)
         self.assertIn("`REPLY_PATH=standalone`", finalization)
+
+    def test_finalize_previews_resolve_candidates_before_asking(self):
+        finalize = (SKILL / "SKILL.md").read_text().split("## Finalize\n", 1)[1]
+        confirmation, actions = finalize.split("- Push:", 1)
+        confirmation = " ".join(confirmation.split())
+        eligibility = (
+            "From unskipped items, take unresolved review threads with ROLE bot or self "
+            "and a planned reply"
+        )
+        preview = "show the candidate count and each candidate's item number and linked summary"
+        self.assertIn(eligibility, confirmation)
+        self.assertIn(preview, confirmation)
+        self.assertLess(confirmation.index(preview), confirmation.index("Ask once"))
+        self.assertIn(
+            "With candidates, offer push + reply + resolve / push + reply only / nothing.",
+            confirmation,
+        )
+        # An empty candidate list has no resolve action to authorize.
+        self.assertIn(
+            "With zero candidates, offer only push + reply / nothing.",
+            confirmation,
+        )
+        self.assertIn(
+            "If the user chose resolve, resolve only listed bot/self threads whose reply succeeded",
+            " ".join(actions.split()),
+        )
 
 
 if __name__ == "__main__":

@@ -101,9 +101,16 @@ commit hash, disposition, reply draft.
 
 ## Finalize
 
-Show commits, each reply body preview (with its kind) and the threads to
-resolve (ROLE bot or self, reply succeeded). Ask once: push + reply + resolve / push + reply only /
-nothing. Never force-push.
+From unskipped items, take unresolved review threads with ROLE bot or self and a
+planned reply as resolve candidates. Before opening the confirmation, show the
+commits, each reply body preview (with its kind), and a separate resolve preview
+in an ordinary message: show the candidate count and each candidate's item number
+and linked summary. Explain that only candidates whose replies succeed will be
+resolved.
+
+Ask once via the platform's confirmation mechanism. With candidates, offer
+push + reply + resolve / push + reply only / nothing. With zero candidates,
+offer only push + reply / nothing. Never force-push.
 
 - Push: require branch and HEAD unchanged; if the remote is ahead, show the
   commits and ask `pull --ff-only` (else merge, never rebase) or abort. Push by
@@ -117,10 +124,10 @@ nothing. Never force-push.
   post with `gh api repos/{owner}/{repo}/issues/{n}/comments -X POST -F body=@file`.
   State what changed with the commit link, or why nothing changed with evidence.
   On failure ask retry or abort; do not fall back silently.
-- Resolve: only for bot/self threads whose reply succeeded, via
-  `resolveReviewThread(input:{threadId})`; verify `isResolved=true`. Review
-  bodies and issue comments have no resolve state; report resolve as not
-  applicable for them.
+- Resolve: If the user chose resolve, resolve only listed bot/self threads
+  whose reply succeeded, via `resolveReviewThread(input:{threadId})`; verify
+  `isResolved=true`. Review bodies and issue comments have no resolve state;
+  report resolve as not applicable for them.
 - PR body: after a verified push with at least one commit, follow
   "Offer a PR body update" in `pr_comment_implement/finalization.md` with
   PULL_NUMBER = the PR number and PR_BODY_DOCS = `ai/common/pr_body_core.md`
