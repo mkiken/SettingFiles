@@ -113,6 +113,23 @@ source {shlex.quote(str(AI_ZSH))}
         self.assertIn("作業ディレクトリが見つかりません", result.stderr)
         self.assertNotIn("未知のエージェント", result.stderr)
 
+    def test_invalid_period_does_not_launch_fzf(self):
+        for args in ("--days", "--days 0", "--days abc", "--all --days 2", "--days 2 --days 3"):
+            with self.subTest(args=args):
+                result = self.run_zsh(f"fzf() {{ print LAUNCHED }}; ais {args}; print rc=$?")
+                self.assertIn("rc=2", result.stdout)
+                self.assertNotIn("LAUNCHED", result.stdout)  # invalid options must not open the picker
+
+    def test_period_and_query_are_passed_to_both_reload_bindings(self):
+        for args, period, query in (("", "--days 7", ""), ("--days 30 hello", "--days 30", "hello"),
+                                    ("--all hello", "--all", "hello"), ("-- --all", "--days 7", "--all")):
+            with self.subTest(args=args):
+                result = self.run_zsh(f"fzf() {{ print -rl -- \"$@\" >&2; return 130 }}; ais {args}")
+                self.assertIn(f"--query={query}", result.stderr)
+                self.assertIn(f"start:reload:python3", result.stderr)
+                self.assertIn(f"change:reload:python3", result.stderr)
+                self.assertEqual(result.stderr.count(f"search {period} -- {{q}}"), 2)
+
     def test_stubs_never_bypassed_to_real_cli(self):
         self.run_zsh(f"_ais_resume claude s {shlex.quote(str(self.project))}; _ais_resume codex s {shlex.quote(str(self.project))}")
         self.assert_trap_untouched()

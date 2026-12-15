@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -273,16 +274,17 @@ def _gemini_session(path):
     return sid, cwd, summary, _first_user_text(gemini_messages(path))
 
 
-def load_session(agent, path):
+def load_session(agent, path, mtime=None):
     """user 発話を持たない・ID を持たないファイルは None（resume 対象外）。
 
     タイトルは概要（Claude の ai-title・Codex の thread_name・Gemini の summary）を優先し、
     無ければ最初のユーザー発話を使う。概要は検索対象の本文には含めない。
     """
-    try:
-        mtime = path.stat().st_mtime
-    except OSError:
-        return None
+    if mtime is None:
+        try:
+            mtime = path.stat().st_mtime
+        except OSError:
+            return None
     if agent == "claude":
         sid, cwd, summary, first_prompt = _claude_session(path)
     elif agent == "codex":
@@ -315,13 +317,25 @@ def format_row(session, extra=""):
     return "\t".join(field.replace("\t", " ").replace("\n", " ") for field in fields)
 
 
-def all_paths():
-    return [(agent, path) for agent in AGENTS for path in discover(agent)]
+def all_paths(days=None):
+    cutoff = time.time() - days * 86400 if days is not None else None
+    paths = []
+    for agent in AGENTS:
+        for path in discover(agent):
+            try:
+                mtime = path.stat().st_mtime
+            except OSError:
+                continue
+            if cutoff is None or mtime >= cutoff:
+                paths.append((agent, path, mtime))
+    return sorted(paths, key=lambda item: item[2], reverse=True)
 
 
 def list_sessions(paths=None):
-    sessions = (load_session(agent, path) for agent, path in (paths or all_paths()))
-    return sorted((s for s in sessions if s), key=lambda s: s.mtime, reverse=True)
+    for agent, path, mtime in all_paths() if paths is None else paths:
+        session = load_session(agent, path, mtime)
+        if session:
+            yield session
 
 
 def _escaped(term):
@@ -329,24 +343,22 @@ def _escaped(term):
     return json.dumps(term, ensure_ascii=False)[1:-1]
 
 
-def prefilter(terms):
-    """最も長い語を含む生ファイルだけに絞る。rg が無ければ全件を候補にする。"""
-    paths = all_paths()
+def prefilter(terms, paths):
+    """更新日時順の小さな単位で rg を実行し、一致候補を順に返す。"""
     rg = shutil.which("rg")
     if rg is None:
-        return paths
-    existing = [str(root) for root in roots().values() if root.exists()]
-    if not existing:
-        return []
+        yield from paths
+        return
     needle = _escaped(max(terms, key=len))
-    result = subprocess.run(
-        [rg, "-l", "-i", "-F", "--no-config", "-e", needle, "--", *existing],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    hits = set(result.stdout.splitlines())
-    return [(agent, path) for agent, path in paths if str(path) in hits]
+    for start in range(0, len(paths), 32):
+        batch = paths[start:start + 32]
+        result = subprocess.run(
+            ["xargs", "-0", rg, "-l", "-0", "-i", "-F", "--no-config", "-e", needle, "--"],
+            input=b"".join(os.fsencode(path) + b"\0" for _, path, _ in batch),
+            capture_output=True, check=False,
+        )
+        hits = set(result.stdout.split(b"\0"))
+        yield from (item for item in batch if os.fsencode(item[1]) in hits)
 
 
 def _snippet(text, term):
@@ -357,23 +369,27 @@ def _snippet(text, term):
     return " ".join(text[start : index + len(term) + 40].split())
 
 
-def search(query):
+def search(query, paths=None):
     terms = query.split()
+    paths = all_paths() if paths is None else paths
     if not terms:
-        return [format_row(s) for s in list_sessions()]
-    found = []
-    for agent, path in prefilter(terms):
-        session = load_session(agent, path)
-        if session is None:
-            continue
+        yield from (format_row(s) for s in list_sessions(paths))
+        return
+    for agent, path, mtime in prefilter(terms, paths):
+        if agent == "gemini":
+            session = load_session(agent, path, mtime)
+            if session is None:
+                continue
         texts = [text for _, text in MESSAGE_READERS[agent](path)]
         folded = "\n".join(texts).casefold()
         if not all(term.casefold() in folded for term in terms):
             continue
+        if agent != "gemini":
+            session = load_session(agent, path, mtime)
+            if session is None:
+                continue
         snippet = next((_snippet(t, terms[0]) for t in texts if terms[0].casefold() in t.casefold()), "")
-        found.append((session, f"  | …{snippet}…" if snippet else ""))
-    found.sort(key=lambda item: item[0].mtime, reverse=True)
-    return [format_row(session, extra) for session, extra in found]
+        yield format_row(session, f"  | …{snippet}…" if snippet else "")
 
 
 def _highlight(text, terms):
@@ -400,17 +416,26 @@ def main(argv):
         print(__doc__, file=sys.stderr)
         return 2
     command, args = argv[1], argv[2:]
-    if command == "list":
-        output = [format_row(s) for s in list_sessions()]
-    elif command == "search":
-        output = search(" ".join(args))
-    else:
+    if command == "preview":
         if len(args) < 2 or args[0] not in AGENTS:
             print("usage: preview <claude|codex|gemini> <file> [query]", file=sys.stderr)
             return 2
         sys.stdout.write(preview(args[0], args[1], " ".join(args[2:])))
         return 0
-    sys.stdout.write("".join(f"{line}\n" for line in output))
+    days = None
+    if args and args[0] == "--days":
+        if len(args) < 2 or not re.fullmatch(r"[0-9]+", args[1]) or int(args[1]) < 1:
+            print("invalid --days", file=sys.stderr)
+            return 2
+        days, args = int(args[1]), args[2:]
+    elif args and args[0] == "--all":
+        args = args[1:]
+    if args and args[0] == "--":
+        args = args[1:]
+    paths = all_paths(days)
+    output = (format_row(s) for s in list_sessions(paths)) if command == "list" else search(" ".join(args), paths)
+    for line in output:
+        print(line, flush=True)
     return 0
 
 

@@ -1107,18 +1107,45 @@ _ais_resume() {
 }
 
 ais() {
+    local script selected period='--days 7' period_seen=0 query arg
+    local -a fields query_parts
+    while (( $# )); do
+        arg="$1"
+        shift
+        case "$arg" in
+            --) query_parts+=("$@"); break ;;
+            --days)
+                if (( period_seen || ! $# )) || [[ ! "$1" =~ '^[0-9]+$' || "$1" != *[1-9]* ]]; then
+                    echo 'ais: --days は正の整数を1回だけ指定してください' >&2
+                    return 2
+                fi
+                period="--days $1"
+                period_seen=1
+                shift
+                ;;
+            --all)
+                if (( period_seen )); then
+                    echo 'ais: 期間オプションは1回だけ指定してください' >&2
+                    return 2
+                fi
+                period='--all'
+                period_seen=1
+                ;;
+            *) query_parts+=("$arg") ;;
+        esac
+    done
     if ! command -v fzf >/dev/null 2>&1; then
         echo "ais: fzf が見つかりません" >&2
         return 1
     fi
-    local script selected
-    local -a fields
     script=$(_ais_script)
-    selected=$(python3 "$script" search "$*" | fzf --disabled --ansi --reverse \
-        --delimiter=$'\t' --with-nth=5 --query="$*" --prompt='sessions> ' \
-        --bind "change:reload:python3 ${(q)script} search {q} || true" \
+    query="${(j: :)query_parts}"
+    selected=$(fzf --disabled --ansi --reverse \
+        --delimiter=$'\t' --with-nth=5 --query="$query" --prompt='sessions> ' \
+        --bind "start:reload:python3 ${(q)script} search $period -- {q} || true" \
+        --bind "change:reload:python3 ${(q)script} search $period -- {q} || true" \
         --preview "python3 ${(q)script} preview {1} {4} {q}" \
-        --preview-window 'right,35%,wrap')
+        --preview-window 'right,35%,wrap' </dev/null)
     [[ -z "$selected" ]] && return 0
     fields=("${(@ps:\t:)selected}")
     _ais_resume "${fields[1]}" "${fields[2]}" "${fields[3]}"

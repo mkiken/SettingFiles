@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -111,6 +112,51 @@ class AiSessionSearchTest(unittest.TestCase):
 
     def rows(self, *args):
         return [line.split("\t") for line in self.run_cli(*args).splitlines()]
+
+    def test_lookback_filters_list_and_search_by_mtime(self):
+        now = time.time()
+        recent = self.home / ".claude/projects/-work-proj/aaaa-claude.jsonl"
+        old = self.home / ".gemini/tmp/proj/chats/session-2026-01-01T00-00-gjson.json"
+        os.utime(recent, (now - 6 * 86400, now - 6 * 86400))
+        os.utime(old, (now - 8 * 86400, now - 8 * 86400))
+        for command, query in (("list", ()), ("search", ("Prompt",))):
+            with self.subTest(command=command):
+                recent_ids = {r[1] for r in self.rows(command, "--days", "7", "--", *query)}
+                wider_ids = {r[1] for r in self.rows(command, "--days", "30", "--", *query)}
+                all_ids = {r[1] for r in self.rows(command, "--all", "--", *query)}
+                self.assertIn("aaaa-claude", recent_ids)
+                self.assertNotIn("legacy-json", recent_ids)  # older than seven days
+                self.assertIn("legacy-json", wider_ids)
+                self.assertEqual(wider_ids, all_ids)
+
+    def test_boundary_is_inclusive_and_old_paths_are_not_sent_to_rg(self):
+        import importlib.util
+        from unittest.mock import patch
+
+        spec = importlib.util.spec_from_file_location("ais_search", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        self.addCleanup(sys.modules.pop, spec.name, None)
+        spec.loader.exec_module(module)
+        boundary = self.home / ".claude/projects/-work-proj/aaaa-claude.jsonl"
+        old = self.home / ".gemini/tmp/proj/chats/session-2026-01-01T00-00-gjson.json"
+        now = 1_700_000_000
+        os.utime(boundary, (now - 7 * 86400,) * 2)
+        os.utime(old, (now - 7 * 86400 - 1,) * 2)
+        env = sanitized_env(HOME=str(self.home))
+        for key in ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "GEMINI_CLI_HOME"):
+            env.pop(key, None)
+        with patch.dict(os.environ, env, clear=True), patch.object(module.time, "time", return_value=now):
+            paths = module.all_paths(7)
+            self.assertIn(boundary, [item[1] for item in paths])
+            self.assertNotIn(old, [item[1] for item in paths])  # excluded before invoking rg
+            with patch.object(module.subprocess, "run", wraps=subprocess.run) as run:
+                list(module.prefilter(["Prompt"], paths))
+                supplied = b"".join(call.kwargs["input"] for call in run.call_args_list)
+                self.assertIn(os.fsencode(boundary) + b"\0", supplied)
+                self.assertNotIn(os.fsencode(old) + b"\0", supplied)  # never scan expired logs
+            with patch.object(module.shutil, "which", return_value=None):
+                self.assertTrue(any("ClaudeUserPrompt" in row for row in module.search("ClaudeUserPrompt", paths)))
 
     def test_list_extracts_id_cwd_and_first_user_prompt_per_agent(self):
         by_agent = {row[0]: row for row in self.rows("list") if row[1] != "legacy-json"}
