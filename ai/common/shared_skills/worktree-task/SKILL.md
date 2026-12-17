@@ -127,6 +127,8 @@ Use only safe deletion. If either cleanup operation fails, preserve the remainin
 
 When deliverable changes exist, summarize the changed paths and verification results. If the invoking worktree is currently dirty, say so in that summary and name the dirty paths, so the merge choices are not selected under the assumption that they will succeed.
 
+Before displaying the choices, run task-completion’s **Check the Herdr lazygit target** with the verified task worktree as the commit target.
+
 Ask exactly these four authored choices through the platform's user-confirmation mechanism:
 
 - `コミット & 親ブランチにマージ & push` — create the task commit, merge it into the original branch, clean up the task worktree and branch, then push the original branch

@@ -23,7 +23,7 @@ At task completion, list the worktrees this session created and apply the worktr
 
 Skip this workflow when no commit is needed: read-only work, planning, investigation, review-only work, no repository deliverable changes, only deleted temp files, or explicit "do not commit/use git".
 
-When implementation is complete and a commit is needed, inspect the working tree, then ask whether to commit and push, commit only, or leave changes uncommitted via the platform-specific `# User Confirmation` mechanism. Before asking, display the current branch, push remote, and destination branch; mark any unresolved value as unknown instead of guessing. Resolve the destination from the planned push: do not infer the destination branch from the upstream when the planned push uses the current branch name. For Claude and Gemini, present exactly:
+When implementation is complete and a commit is needed, inspect the working tree, then ask whether to commit and push, commit only, or leave changes uncommitted via the platform-specific `# User Confirmation` mechanism. Before asking, display the current branch, push remote, and destination branch; mark any unresolved value as unknown instead of guessing. Resolve the destination from the planned push: do not infer the destination branch from the upstream when the planned push uses the current branch name. Also run **Check the Herdr lazygit target** before asking. For Claude and Gemini, present exactly:
 
 1. **コミットしてプッシュ** — コミットを作成し、リモートへプッシュする
 2. **コミットのみ** — コミットを作成するがプッシュはしない
@@ -39,6 +39,16 @@ Stage only the paths this session changed or created — explicit `git add <path
 Run push only after the commit call has returned successfully and `git log -1` shows the new commit; never batch commit and push in one parallel tool call.
 
 Perform the selected git action, then continue to PR Findings Handoff.
+
+### Check the Herdr lazygit target
+
+When `HERDR_ENV=1`, pass the verified absolute Git worktree root where the commit will be made:
+
+```bash
+zsh -ilc 'exec bash "$HOME/.herdr/scripts/herdr-open-lazygit.sh" --prepare-review "${1}"' zsh "$commit_worktree"
+```
+
+Exit zero needs no extra message. On failure, put the actual target branch (or detached HEAD short ID) and absolute worktree path in ordinary text directly above the commit choices, and say the lazygit target could not be confirmed. Continue to the existing confirmation without changing its options.
 
 ## PR Findings Handoff
 

@@ -44,6 +44,8 @@ git worktree add --track -b <branch> <path> origin/<parent>
 
 Record the expected `origin/<parent>` commit before creation. Verify that exactly one registered worktree has the intended path and branch, and that its `HEAD` equals that commit. On path collision, creation failure, or verification mismatch, stop and report the remaining path, branch, and observed state; do not retry with a different base or clean up ambiguous state.
 
+In Herdr, register the verified worktree for the invoking tab using the command in task-completion’s **Check the Herdr lazygit target**. Continue on failure and check again before confirmation. Whenever cleanup verifies removal of this worktree, follow worktree-task’s **Clear Herdr task-worktree context**.
+
 Run implementation, tests, commit, push, and PR creation from the verified worktree.
 
 ## Implement
@@ -54,7 +56,7 @@ If the worktree is clean and its `HEAD` remains at the recorded starting commit,
 
 ## Confirm once
 
-Show the changed paths, verification results, the commit message (following the repository's convention), the PR title, and the PR body. Ask exactly these options through the platform's user-confirmation mechanism:
+Show the changed paths, verification results, the commit message (following the repository's convention), the PR title, and the PR body. Run task-completion’s **Check the Herdr lazygit target** with the verified task worktree before presenting the choices. Ask exactly these options through the platform's user-confirmation mechanism:
 
 1. `はい、作成する`
 2. `titleを修正したい`

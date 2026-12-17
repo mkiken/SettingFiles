@@ -84,10 +84,32 @@ resolve_herdr_task_worktree_context() {
                 printf '%s\n' "$worktree_path"
                 return 0
             fi
-            trash "$state_file"
+            if [[ "${1:-}" != "--read-only" ]]; then
+                trash "$state_file"
+            fi
         fi
     fi
 
     [[ -n "${HERDR_ACTIVE_PANE_CWD:-}" && -d "${HERDR_ACTIVE_PANE_CWD}" ]] || return 1
     printf '%s\n' "$HERDR_ACTIVE_PANE_CWD"
+}
+
+prepare_herdr_lazygit_review() {
+    local target_root pane_json pane_root resolved_path resolved_root
+    target_root="$(git -C "$1" rev-parse --show-toplevel)" || return 1
+    local HERDR_ACTIVE_PANE_ID="${HERDR_PANE_ID:-}"
+    local HERDR_ACTIVE_PANE_CWD
+    [[ -n "$HERDR_ACTIVE_PANE_ID" ]] || return 1
+    pane_json="$("$(_herdr_worktree_context_bin)" pane get "$HERDR_ACTIVE_PANE_ID")" || return 1
+    HERDR_ACTIVE_PANE_CWD="$(jq -er '.result.pane.cwd | select(length > 0)' <<<"$pane_json")" || return 1
+    pane_root="$(git -C "$HERDR_ACTIVE_PANE_CWD" rev-parse --show-toplevel 2>/dev/null)" || pane_root=""
+    if [[ "$pane_root" == "$target_root" ]]; then
+        clear_herdr_task_worktree_context || return 1
+    else
+        set_herdr_task_worktree_context "$target_root" || return 1
+    fi
+
+    resolved_path="$(resolve_herdr_task_worktree_context --read-only)" || return 1
+    resolved_root="$(builtin cd -- "$resolved_path" && git rev-parse --show-toplevel)" || return 1
+    [[ "$resolved_root" == "$target_root" ]]
 }
