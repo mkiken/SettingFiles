@@ -168,6 +168,14 @@ when `IS_BOT`, else `self` when `IS_SELF`, else `other` (bot takes priority
 when both would match). For `REPLY_PATH=standalone` (no `COMMENT_ID`), skip
 this and treat `ROLE` as not applicable.
 
+For `REPLY_PATH=thread`, fetch `ROOT_COMMENT_ID` independently and record
+`ROOT_AUTHOR` and `ROOT_AUTHOR_TYPE` from its user. Derive `ROOT_ROLE` using
+the same bot/self rules and `SELF_LOGIN` above. If the fetch fails, the login
+or type is missing, or self identity is unavailable for a non-bot author,
+set `ROOT_ROLE=unknown`; never infer ownership from the target reply. Carry
+`ROOT_COMMENT_ID`, `ROOT_AUTHOR`, `ROOT_AUTHOR_TYPE`, and `ROOT_ROLE` into
+Phase 2 and Phase 5. For standalone replies, root role is not applicable.
+
 Read affected files, surrounding code, and the closest existing test. If the
 comment targets stale code, inspect the current equivalent symbol or concept.
 For a security finding already fixed in code, confirm the test asserts the
@@ -358,6 +366,7 @@ Before editing, present this Japanese design and wait for explicit approval:
 - Reply方式: thread reply / standalone / なし
 - Reply target: <comment_id or pull number, or なし>
   （author: <login>、type: <Bot|User>、role: <self|bot|other>）
+- 親コメント: <ROOT_COMMENT_ID、author、type、ROOT_ROLE、または取得失敗>
 - Resolve候補: <thread id and unresolved status, or why resolve is unavailable>
 - 実装後の手順: Phase 5 と Phase 6 を必ず継続する
 - Reply本文作成: 実装差分、または変更不要の根拠と検証結果を反映して作成する

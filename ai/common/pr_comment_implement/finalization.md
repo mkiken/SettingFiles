@@ -11,10 +11,11 @@ comment, summarizes the change, and follows the repository convention. Do
 all commit placeholders.
 
 For `thread`, reuse `COMMENT_AUTHOR` / `COMMENT_AUTHOR_TYPE` / `IS_BOT` /
-`IS_SELF` / `ROLE` already determined in Phase 1 — do not re-fetch or
-re-derive them here.
+`IS_SELF` / `ROLE` and `ROOT_COMMENT_ID` / `ROOT_AUTHOR` /
+`ROOT_AUTHOR_TYPE` / `ROOT_ROLE` already determined in Phase 1. If root
+identity is missing, re-fetch it; if still unknown, do not offer resolve.
 
-Only when `REPLY_PATH=thread` and the author is bot/self, fetch the review
+Only when `REPLY_PATH=thread` and both target and root roles are bot/self, fetch the review
 thread:
 
 ```bash
@@ -40,8 +41,11 @@ THREAD_IS_RESOLVED=$(echo "$THREAD_JSON" | jq -r '.isResolved // false')
 If `THREAD_JSON` is empty, the thread may lie outside the `first:100` window;
 report resolve as unavailable for that reason instead of silently skipping it.
 
-Offer resolve only when `REPLY_PATH=thread`, author is bot/self,
-`THREAD_NODE_ID` exists, and `THREAD_IS_RESOLVED=false`.
+Offer resolve only when `REPLY_PATH=thread`, both `ROLE` and `ROOT_ROLE`
+are bot/self, `THREAD_NODE_ID` exists, and `THREAD_IS_RESOLVED=false`.
+A human root author other than self or an unknown root role always blocks
+resolve, even when the target reply is self/bot. Report the reason. Never
+resolve unless this condition remains satisfied and the user selected it.
 
 Compose the reply body from the implemented diff and the original review
 comment, naming what changed — no vague bullets such as "修正しました" or
@@ -119,7 +123,7 @@ Omit the commit-message section when `NO_CODE_CHANGE=true`:
 
 ### Resolve 対象 thread
 - thread_id: {PRRT_...}（現在: unresolved）
-（または「対象外: standalone 経路 / 既に resolved / author が他人」）
+（または「対象外: standalone 経路 / 既に resolved / 対象または親の author が他人 / 親の author 不明」）
 ```
 
 ### Phase 6: Unified Action Selection
