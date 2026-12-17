@@ -59,6 +59,7 @@ function setup_herdr_scripts() {
     herdr-agent-timers.py
     herdr-compose-split.sh
     herdr-create-worktree-tab.sh
+    herdr-fork-session.sh
     herdr-open-lazygit.sh
     herdr-open-zoxide-picker.sh
     herdr-popup-run.sh
