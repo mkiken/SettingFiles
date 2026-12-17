@@ -22,6 +22,8 @@ export NOTIFY_COMMAND_EXCLUDE=(
   vimdiff
 )
 
+HERDR_IDLE_WATCH_EXCLUDE=(mdv)
+
 # 長時間実行コマンドの通知設定
 # コマンド実行開始時間を記録
 _cmd_start_time=0
@@ -70,7 +72,7 @@ function _herdr_idle_watch() {
   local self_pid="${sysparams[pid]:-}"
   # ループ内でlocalを宣言しない（zshのlocalは再宣言で現在値を出力するため）
   local owner="" screen="" sum="" last_sum="" info="" fields="" agent="" focused=""
-  local shown="" notified="" tab_id="" workspace_id="" ws_row="" tab_row="" ws_part="" tab_part="" location="" body=""
+  local shown="" notified="" acknowledged="" tab_id="" workspace_id="" ws_row="" tab_row="" ws_part="" tab_part="" location="" body=""
   local same_since=$SECONDS
 
   while true; do
@@ -85,6 +87,7 @@ function _herdr_idle_watch() {
       last_sum="$sum"
       same_since=$SECONDS
       notified=""
+      acknowledged=""
       if [[ -n "$shown" ]]; then
         _herdr_idle_watch_hide "$pidfile"
         shown=""
@@ -105,10 +108,11 @@ function _herdr_idle_watch() {
       if [[ -n "$shown" ]]; then
         _herdr_idle_watch_hide "$pidfile"
         shown=""
+        acknowledged=1
       fi
       continue
     fi
-    [[ -n "$shown" ]] && continue
+    [[ -n "$shown" || -n "$acknowledged" ]] && continue
 
     _herdr_idle_watch_load_icon_lib
     # 同tabで✋（確実な入力待ち）が立っていれば譲る
@@ -169,6 +173,7 @@ function _herdr_idle_watch_start() {
     zsh|bash|sh|fish) return 0 ;;
   esac
   _notification_is_excluded_command "$cmd_line" && return 0
+  (( ${HERDR_IDLE_WATCH_EXCLUDE[(Ie)$first_word]} )) && return 0
   # レポートサーバーは待機中に画面が変わらないのが正常（review-mergeのHerdrタブ）
   [[ -n "${AI_REVIEW_REPORT_SCRIPT:-}" || "$cmd_line" == *serve_review_report.py* ]] && return 0
 

@@ -248,16 +248,18 @@ class HerdrIdleWatchNotifyTest(HerdrIdleWatchTestBase):
             'print -r -- "while_focused=$(count_lines notify:)/$(count_lines update:)"\n'
             'print false > "$FAKE/focused"\n'
             "wait_for_count 'notify:--tmux-icon ⏸️' 1 || exit 1\n"
-            # 表示中にフォーカスされたら外し、外れたら通知なしで再表示する
+            # 確認済みの停止はフォーカスを外しても再表示しない
             'print true > "$FAKE/focused"\n'
             "wait_for_count remove_idle 1 || exit 1\n"
             'print false > "$FAKE/focused"\n'
-            "wait_for_count 'update:⏸️' 1 || exit 1\n"
+            "sleep 2\n"
+            'print -r -- "update_total=$(count_lines update:)"\n'
             'print -r -- "notify_total=$(count_lines notify:)"\n'
             "_notification_precmd\n",
         )
         self.assertEqual(out["while_focused"], "0/0", calls)
         self.assertEqual(out["notify_total"], "1", calls)
+        self.assertEqual(out["update_total"], "0", calls)
 
     def test_agent_pane_is_left_to_notify_rich(self):
         # AIペインの入力待ちはnotify-richの✋が担当する。ラッパー名（clo等）で
@@ -365,6 +367,8 @@ class HerdrIdleWatchSkipTest(HerdrIdleWatchTestBase):
     def test_watcher_is_not_started_when_out_of_scope(self):
         cases = [
             ("excluded command", "vim notes.txt", {}),
+            ("excluded mdv", "mdv notes.md", {}),
+            ("excluded mdv path", "/usr/local/bin/mdv notes.md", {}),
             ("excluded ssh", "ssh host", {}),
             ("outside herdr", "make build", {"HERDR_PANE_ID": None}),
             ("inside tmux", "make build", {"TMUX": "/tmp/tmux-1/default,1,0"}),
