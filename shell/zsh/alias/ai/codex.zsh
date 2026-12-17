@@ -159,6 +159,14 @@ cx-review-merge() {
 }
 
 cx-review-post() {
+    if typeset -f _ai_review_post_route >/dev/null; then
+        _ai_review_post_route _cx-review-post "$@"
+    else
+        _cx-review-post "$@"
+    fi
+}
+
+_cx-review-post() {
     cxs --dangerously-bypass-approvals-and-sandbox "\$review-post $*"
 }
 

@@ -97,6 +97,32 @@ print -r -- "rc=$?"
         return ('{"result":{"panes":[{"cwd":"%s","workspace_id":"ws1","tab_id":"ws1:t1",'
                 '"pane_id":"ws1:p1"}]}}' % cwd)
 
+    def test_review_post_resolves_run_and_preserves_arguments(self):
+        run = self.root / "run with spaces"
+        run.mkdir()
+        (run / "merged.json").write_text('{"pr_url":"https://github.com/owner/repo/pull/7"}')
+        script = f'''
+source "{AI_FILTER}"
+_ai_multiplexer_kind() {{ print herdr; }}
+_ai_pci_route() {{ printf '%s\\n' "$@"; }}
+cd "{self.root}"
+_ai_review_post_route _impl './run with spaces' '1,3'
+'''
+        result = subprocess.run(["/bin/zsh", "-fc", script], env=sanitized_env(), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ["_ai_review_post_dispatch", "https://github.com/owner/repo/pull/7", "_impl", str(run), "1,3"])
+
+    def test_review_post_missing_metadata_stops(self):
+        script = f'''
+source "{AI_FILTER}"
+_ai_multiplexer_kind() {{ print herdr; }}
+_impl() {{ print launched; }}
+_ai_review_post_route _impl ./missing
+'''
+        result = subprocess.run(["/bin/zsh", "-fc", script], env=sanitized_env(), capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("launched", result.stdout)
+
     def test_non_url_argument_runs_in_place(self):
         result, calls = self.run_route("just text")
         self.assertIn("rc=0", result.stdout, result.stderr)

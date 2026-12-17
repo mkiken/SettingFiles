@@ -144,6 +144,14 @@ cl-review-merge() {
 }
 
 cl-review-post() {
+    if typeset -f _ai_review_post_route >/dev/null; then
+        _ai_review_post_route _cl-review-post "$@"
+    else
+        _cl-review-post "$@"
+    fi
+}
+
+_cl-review-post() {
     cls --dangerously-skip-permissions "/review-post $*"
 }
 

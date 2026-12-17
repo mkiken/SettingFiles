@@ -703,3 +703,36 @@ _ai_pci_route() {
         return 1
     }
 }
+
+_ai_review_post_dispatch() {
+    shift
+    local impl="$1"; shift
+    "$impl" "$@"
+}
+
+_ai_review_post_route() {
+    local impl="$1"; shift
+    if [[ "$(_ai_multiplexer_kind)" != "herdr" ]]; then
+        "$impl" "$@"
+        return $?
+    fi
+    local -a args=("$@")
+    local i run_dir pr_url
+    for (( i=1; i <= ${#args}; i++ )); do
+        if [[ "${args[i]}" == */* ]]; then
+            run_dir="${args[i]:A}"
+            pr_url=$(jq -er '.pr_url | select(type == "string" and length > 0)' "$run_dir/merged.json") || {
+                echo "レビューの対象PRを取得できません: $run_dir/merged.json" >&2
+                return 1
+            }
+            if [[ ! "$pr_url" =~ '^https?://[^/]+/[^/]+/[^/]+/pull/[0-9]+' ]]; then
+                echo "不正なPR URL: $pr_url" >&2
+                return 1
+            fi
+            args[i]="$run_dir"
+            _ai_pci_route _ai_review_post_dispatch "$pr_url" "$impl" "${args[@]}"
+            return $?
+        fi
+    done
+    "$impl" "$@"
+}
