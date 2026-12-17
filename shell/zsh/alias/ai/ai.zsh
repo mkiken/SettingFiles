@@ -1106,6 +1106,101 @@ _ais_resume() {
     esac
 }
 
+_ais_herdr_workspace() {
+    local root="$1" pane_json rows workspace_id pane_cwd pane_root focused_workspace
+    local -a fields workspaces
+    local i
+
+    pane_json=$(herdr pane list) || return 1
+    rows=$(jq -sj '
+        if length == 1 then .[0].result.panes else error("invalid pane response") end
+        | if type == "array" then .[] else error("invalid pane list") end
+        | if (.workspace_id | type == "string" and length > 0)
+             and (.cwd | type == "string" or type == "null")
+          then .workspace_id, "\u0000", (.cwd // ""), "\u0000", (.focused == true), "\u0000"
+          else error("invalid pane") end
+    ' <<< "$pane_json") || return 1
+    fields=("${(@0)rows}")
+    for (( i = 1; i + 2 <= ${#fields}; i += 3 )); do
+        workspace_id="${fields[i]}"
+        pane_cwd="${fields[i+1]}"
+        [[ "${fields[i+2]}" == true ]] && focused_workspace="$workspace_id"
+        [[ -n "$pane_cwd" ]] || continue
+        pane_root=$(git -C "$pane_cwd" rev-parse --show-toplevel 2>/dev/null) || continue
+        [[ "${pane_root:A}" == "$root" ]] && workspaces+=("$workspace_id")
+    done
+    workspaces=("${(@u)workspaces}")
+    if (( ${#workspaces} > 1 )); then
+        for workspace_id in "${workspaces[@]}"; do
+            if [[ "$workspace_id" == "$focused_workspace" ]]; then
+                print -r -- "$workspace_id"
+                return 0
+            fi
+        done
+        echo "ais: 対象 worktree の Herdr space が複数あります: $root" >&2
+        return 1
+    fi
+    print -r -- "${workspaces[1]:-}"
+}
+
+_ais_resume_from_tab() {
+    local marker="${AIS_RESUME_MARKER:-}" agent="${AIS_RESUME_AGENT:-}"
+    local session_id="${AIS_RESUME_SESSION_ID:-}" cwd="${AIS_RESUME_CWD:-}"
+    [[ -n "$marker" && -n "$agent" && -n "$session_id" && -n "$cwd" ]] || return 1
+    # 起動確認の再送が届いても、同じタブで二重に resume しない。
+    unset AIS_RESUME_MARKER AIS_RESUME_AGENT AIS_RESUME_SESSION_ID AIS_RESUME_CWD
+    ( setopt noclobber; : > "$marker" ) || return 1
+    _ais_resume "$agent" "$session_id" "$cwd"
+}
+
+_ais_resume_selected() {
+    local agent="$1" session_id="$2" cwd="$3" root
+    if [[ "$(_ai_multiplexer_kind)" != herdr || ! -d "$cwd" ||
+          "$agent" != (claude|codex|gemini) ]] ||
+       ! root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null); then
+        _ais_resume "$agent" "$session_id" "$cwd"
+        return $?
+    fi
+    if [[ -z "$session_id" ]]; then
+        echo "ais: セッション ID が見つかりません" >&2
+        return 1
+    fi
+
+    local workspace_id created_json created_pane_id launch_dir marker
+    workspace_id=$(_ais_herdr_workspace "${root:A}") || {
+        echo "ais: 対象の Herdr space を特定できませんでした" >&2
+        return 1
+    }
+    launch_dir=$(mktemp -d "${TMPDIR:-/tmp}/ais-resume.XXXXXXXX") || return 1
+    marker="$launch_dir/started"
+    local -a resume_env=(
+        "AIS_RESUME_AGENT=$agent" "AIS_RESUME_SESSION_ID=$session_id"
+        "AIS_RESUME_CWD=$cwd" "AIS_RESUME_MARKER=$marker"
+    )
+    {
+        if [[ -n "$workspace_id" ]]; then
+            _herdr_create_tab "$workspace_id" "$cwd" "$agent" created_pane_id "" 1 \
+                "${resume_env[@]}" || return 1
+        else
+            created_json=$(herdr workspace create --label "${root:t}" --cwd "$cwd" --focus \
+                --env "${resume_env[1]}" --env "${resume_env[2]}" \
+                --env "${resume_env[3]}" --env "${resume_env[4]}") || return 1
+            created_pane_id=$(jq -er '.result.root_pane.pane_id | strings | select(length > 0)' \
+                <<< "$created_json") || return 1
+            _herdr_wait_shell_ready "$created_pane_id" || return 1
+        fi
+        if ! _herdr_send_verified "$created_pane_id" "$marker" _ais_resume_from_tab &&
+           [[ ! -f "$marker" ]]; then
+            printf 'ais: resume の起動を確認できませんでした。新しいタブで実行してください: _ais_resume %q %q %q\n' \
+                "$agent" "$session_id" "$cwd" >&2
+            return 1
+        fi
+    } always {
+        [[ ! -f "$marker" ]] || /bin/unlink "$marker"
+        rmdir -- "$launch_dir"
+    }
+}
+
 ais() {
     local script selected period='--days 7' period_seen=0 query arg
     local -a fields query_parts
@@ -1148,5 +1243,5 @@ ais() {
         --preview-window 'right,35%,wrap' </dev/null)
     [[ -z "$selected" ]] && return 0
     fields=("${(@ps:\t:)selected}")
-    _ais_resume "${fields[1]}" "${fields[2]}" "${fields[3]}"
+    _ais_resume_selected "${fields[1]}" "${fields[2]}" "${fields[3]}"
 }
