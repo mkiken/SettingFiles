@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 
-from support import REPO_ROOT
+from support import REPO_ROOT, sanitized_env
 AI_ALIASES = REPO_ROOT / "shell/zsh/alias/ai/ai.zsh"
 
 
@@ -36,6 +36,10 @@ herdr() {{
     case "$1" in
         tab)
             if [[ "$2" == "create" ]]; then
+                local arg
+                for arg in "$@"; do
+                    [[ "$arg" == SETTINGFILES_HERDR_LAUNCH=* ]] && print -r -- "${{arg#*=}}" > "$LOG.launch"
+                done
                 if [[ {tab_create_exit} -eq 0 ]]; then
                     printf '%s' '{tab_create_json}'
                 fi
@@ -46,6 +50,11 @@ herdr() {{
             ;;
         pane)
             if [[ "$2" == "run" ]]; then
+                if [[ "$4" == _herdr_receive_launch ]]; then
+                    local test_launch_dir="$(<"$LOG.launch")"
+                    print -r -- "launch: $(<"$test_launch_dir/command")" >> "$LOG"
+                    /bin/mv "$test_launch_dir/command" "$test_launch_dir/started"
+                fi
                 return 0
             elif [[ "$2" == "get" ]]; then
                 printf '%s' '{{"result":{{"pane":{{"tab_id":"{pane_get_tab_id}"}}}}}}'
@@ -70,12 +79,14 @@ source "{AI_ALIASES}"
         result = subprocess.run(
             ["zsh", "-fc", script],
             cwd=REPO_ROOT,
-            env={
+            env=sanitized_env({
+                "SET": str(REPO_ROOT), "TMPDIR": temp_dir,
+                "AI_REVIEW_POLL_COUNT": "1", "AI_REVIEW_POLL_INTERVAL": "0",
                 "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
                 **dict(
                     item.split("=", 1) for item in env_extra.split() if "=" in item
                 ),
-            },
+            }),
             text=True,
             capture_output=True,
             check=False,
@@ -125,7 +136,7 @@ class AiAllHerdrTest(unittest.TestCase):
     def test_happy_path_creates_gemini_and_codex_tabs_with_ai_specific_emoji(self):
         result, calls = run_ai_all(
             '''
-            clmx() { :; }
+            clmx() { print -r -- "launch: clmx $*" >> "$LOG"; }
             _ai_all_herdr "hello world"
             ''',
             env_extra="HERDR_ENV=1",
@@ -136,6 +147,11 @@ class AiAllHerdrTest(unittest.TestCase):
         self.assertEqual(len(tab_creates), 2, calls)
         self.assertIn("💎repo", tab_creates[0])
         self.assertIn("🪷repo", tab_creates[1])
+        self.assertEqual([c for c in calls if c.startswith("launch: ")], [
+            "launch: gmmx -i hello\\ world",
+            "launch: cxmx hello\\ world",
+            "launch: clmx hello world",
+        ])
 
     def test_current_tab_renamed_with_claude_emoji_before_clmx(self):
         result, calls = run_ai_all(

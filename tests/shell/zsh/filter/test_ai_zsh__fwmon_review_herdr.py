@@ -21,6 +21,21 @@ class FwmonReviewHerdrTest(unittest.TestCase):
             fake.write_text(
                 "#!/bin/bash\n"
                 "printf '%s\\n' \"$*\" >> \"$TEST_CALLS\"\n"
+                """case "$1 $2" in
+  "tab create"|"workspace create")
+    for arg in "$@"; do
+      case "$arg" in
+        SETTINGFILES_HERDR_LAUNCH=*) printf '%s' "${arg#*=}" > "$TEST_CALLS.launch" ;;
+      esac
+    done ;;
+  "pane run")
+    if [[ "$4" == _herdr_receive_launch ]]; then
+      launch_dir=$(cat "$TEST_CALLS.launch")
+      cat "$launch_dir/command" > "$TEST_CALLS.payload"
+      /bin/mv "$launch_dir/command" "$launch_dir/started"
+    fi ;;
+esac
+"""
                 "case \"$1 $2\" in\n"
                 "  'workspace list') printf '%s\\n' \"$TEST_LIST\" ;;\n"
                 "  'workspace create') printf '{\"result\":{\"workspace\":{\"workspace_id\":\"new\"},\"root_pane\":{\"pane_id\":\"p0\"}}}\\n' ;;\n"
@@ -41,6 +56,7 @@ class FwmonReviewHerdrTest(unittest.TestCase):
                 "TEST_LIST": listing,
             })
             snippet = f'''
+source "{REPO_ROOT}/shell/zsh/alias/ai/ai.zsh"
 source "{AI_FILTER}"
 _filter_zoxide_git_worktree_path() {{ print -r -- /tmp/worktree; }}
 _review_window_git_name() {{ print -r -- branch; }}
@@ -59,16 +75,16 @@ print -r -- "rc=$?"
         result, calls = self.run_review(reused=False)
         self.assertIn("rc=0", result.stdout, result.stderr)
         self.assertEqual(calls[0], "workspace list")
-        self.assertIn("workspace create --label review --cwd /tmp/worktree --no-focus", calls)
-        self.assertIn("pane run p0 review-command", calls)
+        self.assertTrue(any(c.startswith("workspace create --label review --cwd /tmp/worktree --no-focus --env ") for c in calls))
+        self.assertIn("pane run p0 _herdr_receive_launch", calls)
         self.assertFalse(any(call.startswith("tab create") for call in calls))
 
     def test_existing_space_adds_review_tab(self):
         result, calls = self.run_review(reused=True)
         self.assertIn("rc=0", result.stdout, result.stderr)
         self.assertEqual(calls[0], "workspace list")
-        self.assertIn("tab create --workspace old --cwd /tmp/worktree --label branch --no-focus", calls)
-        self.assertIn("pane run p1 review-command", calls)
+        self.assertTrue(any(c.startswith("tab create --cwd /tmp/worktree --label branch --no-focus --workspace old --env ") for c in calls))
+        self.assertIn("pane run p1 _herdr_receive_launch", calls)
         self.assertFalse(any(call.startswith("workspace create") for call in calls))
 
 

@@ -43,6 +43,21 @@ class PciRouteTest(unittest.TestCase):
 
         self.write_stub("herdr",
             "printf 'herdr %s\\n' \"$*\" >> \"$TEST_CALLS\"\n"
+            """case "$1 $2" in
+  "tab create"|"workspace create")
+    for arg in "$@"; do
+      case "$arg" in
+        SETTINGFILES_HERDR_LAUNCH=*) printf '%s' "${arg#*=}" > "$TEST_CALLS.launch" ;;
+      esac
+    done ;;
+  "pane run")
+    if [[ "$4" == _herdr_receive_launch ]]; then
+      launch_dir=$(cat "$TEST_CALLS.launch")
+      cat "$launch_dir/command" > "$TEST_CALLS.payload"
+      /bin/mv "$launch_dir/command" "$launch_dir/started"
+    fi ;;
+esac
+"""
             "case \"$1 $2\" in\n"
             "  'pane list') printf '%s\\n' \"$TEST_PANES\" ;;\n"
             "  'workspace list') printf '{\"result\":{\"workspaces\":[]}}\\n' ;;\n"
@@ -75,6 +90,7 @@ class PciRouteTest(unittest.TestCase):
         quoted = " ".join(f"'{a}'" for a in args)
         snippet = f'''
 EXIT_CODE_SIGINT=130
+source "{REPO_ROOT}/shell/zsh/alias/ai/ai.zsh"
 source "{AI_FILTER}"
 _ai_multiplexer_kind() {{ print -r -- "$TEST_KIND"; }}
 cdq() {{ builtin cd -q "$1"; }}
@@ -153,8 +169,9 @@ _ai_review_post_route _impl ./missing
     def test_checked_out_without_pane_creates_workspace_without_checkout(self):
         result, calls = self.run_route(PR_URL)
         self.assertIn("rc=0", result.stdout, result.stderr)
-        self.assertIn(f"herdr workspace create --label {self.feature.name} --cwd {self.feature} --focus", calls)
-        self.assertTrue(any(c.startswith("herdr pane run p0 _impl") for c in calls), calls)
+        self.assertTrue(any(c.startswith(f"herdr workspace create --label {self.feature.name} --cwd {self.feature} --focus --env ") for c in calls))
+        self.assertTrue(any(c.startswith("herdr pane run p0 _herdr_receive_launch") for c in calls), calls)
+        self.assertTrue(self.log.with_suffix(".payload").read_text().startswith("_impl "))
         self.assertFalse(any(c.startswith("gh ") for c in calls), calls)
 
     def test_branch_not_checked_out_picks_worktree_and_checks_out(self):
@@ -163,7 +180,7 @@ _ai_review_post_route _impl ./missing
         result, calls = self.run_route(PR_URL, head="other-branch", picked=other)
         self.assertIn("rc=0", result.stdout, result.stderr)
         self.assertIn(f"gh pr checkout 7 (cwd={other})", calls)
-        self.assertIn(f"herdr workspace create --label {other.name} --cwd {other} --focus", calls)
+        self.assertTrue(any(c.startswith(f"herdr workspace create --label {other.name} --cwd {other} --focus --env ") for c in calls))
 
     def test_no_local_clone_fails_without_side_effects(self):
         result, calls = self.run_route(PR_URL, repos=[])

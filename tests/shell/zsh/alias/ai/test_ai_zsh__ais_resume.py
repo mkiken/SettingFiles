@@ -51,7 +51,7 @@ source {shlex.quote(str(AI_ZSH))}
         return subprocess.run(
             ["zsh", "-fc", script],
             cwd=REPO_ROOT,
-            env=sanitized_env(),
+            env=sanitized_env({"SET": str(REPO_ROOT)}),
             capture_output=True,
             text=True,
             check=False,

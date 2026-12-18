@@ -16,21 +16,23 @@ src="$1"
 cwd="$2"
 command="$3"
 
-out=$(herdr pane split --pane "$src" --direction right --ratio 0.5 --focus --cwd "$cwd")
+source "$(dirname "$0")/herdr_wait_shell_ready.sh"
+launch_dir=$(_herdr_stage_launch "$command") || exit 1
+trap '_herdr_cleanup_launch "$launch_dir"' EXIT
+
+out=$(herdr pane split --pane "$src" --direction right --ratio 0.5 --focus --cwd "$cwd" --env "SETTINGFILES_HERDR_LAUNCH=$launch_dir")
 new=$(jq -r '.result.pane.pane_id // empty' <<<"$out")
 if [[ -z "$new" ]]; then
   echo "herdr ai launch: pane split結果からpane_idを取得できませんでした" >&2
   exit 1
 fi
 
-source "$(dirname "$0")/herdr_wait_shell_ready.sh"
 _herdr_wait_shell_ready "$new" || exit 1
 
-herdr pane run "$new" "$command" >/dev/null
+_herdr_send_launch "$new" "$launch_dir" AI
 
 # CLIがAIとして検出される前の agent wait は agent_not_found で即失敗する。
 # 検出されるまで再試行し、検出後の入力待ちは herdr 側のタイムアウトに任せる。
-# pane runの末尾欠落でCLIが起動しなかった場合も、検出されないままここで失敗する。
 # blocked（起動時の確認ダイアログ等）は待ち条件に含めず、そこへは送信しない。
 # 待ち時間の環境変数はテストが待ちを潰すための上書き用（既定は本番値）。
 poll_interval="${HERDR_AI_LAUNCH_POLL_INTERVAL:-0.3}"

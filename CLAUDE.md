@@ -132,6 +132,8 @@ Prompt composition (`_CLAUDE.md` / `_GEMINI.md` / `_AGENTS.md`), the shared-core
 
 **Herdr integrations**: before changing Herdr integration (`mac/scripts/herdr.sh`, `terminal/herdr/config.toml` keybindings and `[[keys.command]]` popups, Herdr plugins such as notify-rich, Gemini's Herdr notification split, shell status icon mirroring), read `.claude/skills/herdr-dev/SKILL.md`.
 
+For the first command in a new Herdr pane, verify shell readiness and command execution separately. A successful `pane run` can still drop input or Enter. Use the shared verified launch in `shell/herdr/herdr_wait_shell_ready.sh`: pass the command through a private file via `--env`, send a fixed token, and verify an execution marker before retrying. The receiver must claim the launch once. Retain any separate check for application readiness.
+
 **Claude Code plugins and mods**: before adding, updating, or removing a Claude Code plugin or a mod under `ai/claude/mods/` (`mac/scripts/ai/claude.sh` setup functions, `ai/claude/settings.json` `enabledPlugins`/`extraKnownMarketplaces`, or their call sites in `mac/initialization/ai/claude.sh` and `mac/updates/claude.sh`), read `.claude/skills/claude-plugin-management/SKILL.md`.
 
 ## AI Prompt File Editing

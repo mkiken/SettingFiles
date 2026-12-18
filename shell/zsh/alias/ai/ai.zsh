@@ -125,8 +125,6 @@ _ai_multiplexer_kind() {
     fi
 }
 
-# _herdr_wait_shell_ready はherdr-split-snapshot-pane.sh（bash）と共有するため
-# shell/tmux/ の共有ファイルに定義がある
 source "${SET:-$HOME/Desktop/repository/SettingFiles}/shell/herdr/herdr_wait_shell_ready.sh"
 
 # Herdrで新しいtabを作り、対話シェルが入力を受け付ける状態になるまで待つ（コマンド投入はしない）
@@ -190,10 +188,6 @@ _herdr_create_tab() {
 # 引数: workspace_id(空ならカレントworkspace), cwd, label, command,
 #       [tab_id_var(省略可: 作成tabのtab_idを呼び出し元localへ代入する)],
 #       [focus_on_create(省略可: 1なら作成直後にフォーカス)]
-# herdr pane run は既存の対話シェルにコマンドを投入する方式のため、
-# tmux版と違い ";  zsh" のようなシェル残存サフィックスは不要
-# 注: ここのpane runは着地検証なし（送信の末尾欠落を検出できない）。着地を保証したい
-# 経路は _herdr_create_tab + _herdr_send_verified を使う（_review_launch_herdrが実例）
 _herdr_run_in_new_tab() {
     local workspace_id="$1"
     local cwd="$2"
@@ -203,12 +197,65 @@ _herdr_run_in_new_tab() {
     local focus_on_create="${6:-0}"
 
     local created_pane_id=""
-    _herdr_create_tab "${workspace_id}" "${cwd}" "${label}" created_pane_id \
-        "${tab_id_var}" "${focus_on_create}" || return 1
+    if [[ "$command" == : ]]; then
+        _herdr_create_tab "$workspace_id" "$cwd" "$label" created_pane_id "$tab_id_var" "$focus_on_create"
+        return $?
+    fi
 
-    herdr pane run "${created_pane_id}" "${command}" || {
-        echo "herdr pane runに失敗しました (pane_id=${created_pane_id})" >&2
-        return 1
+    local launch_dir
+    launch_dir=$(_herdr_stage_launch "$command") || return 1
+    {
+        _herdr_create_tab "$workspace_id" "$cwd" "$label" created_pane_id \
+            "$tab_id_var" "$focus_on_create" "SETTINGFILES_HERDR_LAUNCH=$launch_dir" || return 1
+        _herdr_send_launch "$created_pane_id" "$launch_dir" "$label"
+    } always {
+        _herdr_cleanup_launch "$launch_dir"
+    }
+}
+
+
+_herdr_run_in_named_workspace() {
+    local workspace_label="$1" cwd="$2" tab_label="$3" command="$4" focus="$5"
+    local focus_flag=--no-focus launch_dir workspace_json workspace_id created_pane_id
+    [[ "$focus" == 1 ]] && focus_flag=--focus
+    launch_dir=$(_herdr_stage_launch "$command") || return 1
+    local launch_env="SETTINGFILES_HERDR_LAUNCH=$launch_dir"
+    {
+        workspace_json=$("${SET:-$HOME/Desktop/repository/SettingFiles}/shell/herdr/herdr-workspace-reuse.sh" \
+            workspace create --label "$workspace_label" --cwd "$cwd" "$focus_flag" --env "$launch_env") || {
+            echo "herdr workspace createに失敗しました" >&2
+            return 1
+        }
+        workspace_id=$(print -r -- "$workspace_json" | jq -er '.result.workspace.workspace_id | select(length > 0)') || {
+            echo "workspace_idを取得できませんでした" >&2
+            return 1
+        }
+        if [[ "$(print -r -- "$workspace_json" | jq -r '.result.reused')" == true ]]; then
+            _herdr_create_tab "$workspace_id" "$cwd" "$tab_label" created_pane_id "" "$focus" "$launch_env" || return 1
+        else
+            created_pane_id=$(print -r -- "$workspace_json" | jq -er '.result.root_pane.pane_id | select(length > 0)') || {
+                echo "pane_idを取得できませんでした" >&2
+                return 1
+            }
+            _herdr_wait_shell_ready "$created_pane_id" || return 1
+        fi
+        _herdr_send_launch "$created_pane_id" "$launch_dir" "$tab_label"
+    } always {
+        _herdr_cleanup_launch "$launch_dir"
+    }
+}
+
+_herdr_receive_launch() {
+    local launch_dir="${SETTINGFILES_HERDR_LAUNCH:-}" launch_fd
+    [[ -n "$launch_dir" ]] || return 0
+    unset SETTINGFILES_HERDR_LAUNCH
+    {
+        exec {launch_fd}<"$launch_dir/command" || return 1
+        # 送信側が確認直後にファイルを片付けても、開いた FD から実行できる。
+        /bin/mv "$launch_dir/command" "$launch_dir/started" || return 1
+        source "/dev/fd/$launch_fd"
+    } always {
+        [[ -z "${launch_fd:-}" ]] || exec {launch_fd}<&-
     }
 }
 
@@ -289,8 +336,6 @@ _ai_all_herdr() {
     gemini_command=$(_ai_herdr_command gemini "${prompt}") || return 1
     codex_command=$(_ai_herdr_command codex "${prompt}") || return 1
 
-    # 注: ここは着地検証なしの pane run のまま（_review_launch_herdr のような
-    # マーカー検証は未適用）。2タブ同時起動なのでfreviewほど負荷が高くない
     _herdr_run_in_new_tab "" "${PWD}" "${EMOJI_ID_GEMINI}${base_name}" "${gemini_command}" || return 1
     _herdr_run_in_new_tab "" "${PWD}" "${EMOJI_ID_CODEX}${base_name}" "${codex_command}" || return 1
 
@@ -382,42 +427,6 @@ _herdr_create_review_workspace() {
         return 1
     }
     print -r -- "${ws_json}"
-}
-
-# コマンドをペインへ投入し、実際に実行されたことをマーカーファイルで確認する。
-# herdr pane run のキーストローク送信は稀に末尾（Enter含む）が欠落し、コマンドが
-# プロンプト行に残ったまま実行されないことがある（3AI CLI同時起動の高負荷時に頻発）。
-# ペイン出力の文字列照合は履歴由来のautosuggestionゴーストや累積スナップショットへ
-# 誤マッチするため使えない（herdr_wait_shell_ready.sh の記録を参照）が、
-# run_dirはラン毎の新規ディレクトリなのでマーカーファイルはstale化せず確実に判定できる。
-# 再送前に ctrl+u で行バッファをクリアし、前回の残骸との連結を避ける。
-# 受信側はマーカーのtouchを最初の行為にし、既存なら二重起動しないこと（遅延着弾+再送の競合対策）
-# 引数: pane_id marker_path command
-_herdr_send_verified() {
-    local pane_id="$1"
-    local marker="$2"
-    local command="$3"
-    # テストが待ち時間を潰せるよう環境変数で上書き可能にする（既定は本番値）
-    local max_attempts="${AI_REVIEW_SEND_ATTEMPTS:-3}"
-    local poll_count="${AI_REVIEW_POLL_COUNT:-10}"
-    local poll_interval="${AI_REVIEW_POLL_INTERVAL:-0.5}"
-
-    # zshのlocalはtypesetなのでループ内で再宣言すると現在値をstdoutへ吐く。ループ外で1回だけ宣言する
-    local attempt poll
-    for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
-        # 再送時は前回送信の残骸を消してから投入する（初回はwait_shell_readyがクリア済み）
-        (( attempt > 1 )) && herdr pane send-keys "${pane_id}" ctrl+u >/dev/null 2>&1
-        herdr pane run "${pane_id}" "${command}" || {
-            echo "herdr pane runに失敗しました (pane_id=${pane_id})" >&2
-            return 1
-        }
-        for (( poll = 1; poll <= poll_count; poll++ )); do
-            [[ -f "${marker}" ]] && return 0
-            sleep "${poll_interval}"
-        done
-    done
-
-    return 1
 }
 
 # orchestratorタブへ _review_watch を投入し、実際に起動したことを確認する。

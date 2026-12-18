@@ -14,6 +14,11 @@ HERDR_STUB = """#!/bin/bash
 printf '%s\\n' "$*" >> "$HERDR_LOG"
 case "$1 $2" in
   "pane split")
+    for arg in "$@"; do
+      case "$arg" in
+        SETTINGFILES_HERDR_LAUNCH=*) printf '%s' "${arg#*=}" > "$HERDR_LOG.launch" ;;
+      esac
+    done
     if [[ "${SPLIT_EXIT:-0}" -ne 0 ]]; then
       exit "$SPLIT_EXIT"
     fi
@@ -34,7 +39,14 @@ case "$1 $2" in
     fi
     exit 0
     ;;
-  "pane run"|"pane wait-output"|"pane send-keys")
+  "pane run")
+    if [[ "$4" == _herdr_receive_launch ]]; then
+      launch_dir=$(cat "$HERDR_LOG.launch")
+      /bin/cp "$launch_dir/command" "$HERDR_LOG.payload"
+      /bin/mv "$launch_dir/command" "$launch_dir/started"
+    fi
+    ;;
+  "pane wait-output"|"pane send-keys")
     exit 0
     ;;
 esac
@@ -86,6 +98,9 @@ def run_launch_script(
             check=False,
         )
         calls = log_path.read_text().splitlines() if log_path.exists() else []
+        payload = log_path.with_suffix(".log.payload")
+        if payload.exists():
+            assert payload.read_text() == args[2] + "\n"
         return result, calls
 
 
@@ -95,17 +110,17 @@ class HerdrAiLaunchTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "w1:p9\n")
-        self.assertEqual(calls[0], SPLIT_CALL)
+        self.assertTrue(calls[0].startswith(SPLIT_CALL + " --env SETTINGFILES_HERDR_LAUNCH="))
         # 共有ヘルパーの ctrl+u で行バッファを空にしてから本命コマンドを投入する
-        self.assertLess(calls.index("pane send-keys w1:p9 ctrl+u"), calls.index("pane run w1:p9 cxs"))
-        self.assertEqual(calls[-2:], ["pane run w1:p9 cxs", AGENT_WAIT_CALL])
+        self.assertLess(calls.index("pane send-keys w1:p9 ctrl+u"), calls.index("pane run w1:p9 _herdr_receive_launch"))
+        self.assertEqual(calls[-2:], ["pane run w1:p9 _herdr_receive_launch", AGENT_WAIT_CALL])
 
     def test_command_with_quoted_effort_argument_is_passed_as_one_line(self):
         command = """cxa -c 'model_reasoning_effort="high"'"""
         result, calls = run_launch_script(["w1:p1", "/work", command])
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"pane run w1:p9 {command}", calls)
+        self.assertIn("pane run w1:p9 _herdr_receive_launch", calls)
 
     def test_split_failure_does_not_run_command(self):
         result, calls = run_launch_script(["w1:p1", "/work", "cxs"], split_exit=1)

@@ -172,7 +172,12 @@ case "$agent" in
     ;;
 esac
 
-out=$(herdr pane split --pane "$src" --direction "$direction" --ratio 0.5 --focus) || {
+source "$script_dir/herdr_wait_shell_ready.sh"
+printf -v run_cmd '%q --edit %q; exit' "$script_path" "$src"
+launch_dir=$(_herdr_stage_launch "$run_cmd") || exit 1
+trap '_herdr_cleanup_launch "$launch_dir"' EXIT
+
+out=$(herdr pane split --pane "$src" --direction "$direction" --ratio 0.5 --focus --env "SETTINGFILES_HERDR_LAUNCH=$launch_dir") || {
   echo "herdr compose: pane splitに失敗しました" >&2
   exit 1
 }
@@ -182,8 +187,6 @@ if [[ -z "$new" ]]; then
   exit 1
 fi
 
-source "$script_dir/herdr_wait_shell_ready.sh"
 _herdr_wait_shell_ready "$new" || exit 1
 
-printf -v run_cmd '%q --edit %q; exit' "$script_path" "$src"
-herdr pane run "$new" "$run_cmd"
+_herdr_send_launch "$new" "$launch_dir" draft

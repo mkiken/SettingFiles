@@ -282,13 +282,13 @@ class FgwtcTest(unittest.TestCase):
                 "--no-focus",
             ],
         )
-        self.assertIn(
+        self.assertNotIn(
             ["pane", "run", "pane-1", ":"],
             [calls[i:i + 4] for i in range(len(calls) - 3)],
             calls,
         )
         self.assertTrue(any("__herdr_ready_" in line for line in calls))
-        # ready判定後に行バッファをクリアしてから本命を投入する
+        # 空の作業タブでも ready 判定後は行バッファをクリアする
         self.assertIn(
             ["pane", "send-keys", "pane-1", "ctrl+u"],
             [calls[i:i + 4] for i in range(len(calls) - 3)],

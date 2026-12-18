@@ -18,12 +18,22 @@ HERDR_STUB = """#!/bin/bash
 printf '%s\\n' "$*" >> "$HERDR_LOG"
 case "$1 $2" in
   "pane split")
+    for arg in "$@"; do
+      case "$arg" in
+        SETTINGFILES_HERDR_LAUNCH=*) printf '%s' "${arg#*=}" > "$HERDR_LOG.launch" ;;
+      esac
+    done
     if [[ "${SPLIT_EXIT:-0}" -ne 0 ]]; then
       exit "$SPLIT_EXIT"
     fi
     printf '%s' "$SPLIT_JSON"
     ;;
   "pane run")
+    if [[ "$4" == _herdr_receive_launch ]]; then
+      launch_dir=$(cat "$HERDR_LOG.launch")
+      /bin/cp "$launch_dir/command" "$HERDR_LOG.payload"
+      /bin/mv "$launch_dir/command" "$launch_dir/started"
+    fi
     exit 0
     ;;
   "pane wait-output")
@@ -87,6 +97,9 @@ def run_snapshot_script(
             check=False,
         )
         calls = log_path.read_text().splitlines() if log_path.exists() else []
+        payload = log_path.with_suffix(".log.payload")
+        if payload.exists():
+            assert payload.read_text() == f"herdr pane read {active_pane_id} --source recent --lines 5000 --format ansi | less -R +G\n"
         return result, calls
 
 
@@ -126,25 +139,19 @@ def marker_runs(calls: list[str]) -> list[str]:
 
 
 def read_runs(calls: list[str]) -> list[str]:
-    return [c for c in calls if c.startswith("pane run") and "pane read" in c]
+    return [c for c in calls if c.startswith("pane run") and c.endswith(" _herdr_receive_launch")]
 
 
 class TestHerdrSplitSnapshotPane(unittest.TestCase):
     def test_direction_down_passed_to_split(self):
         result, calls = run_snapshot_script(["down"])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            calls[0],
-            "pane split --pane w1:p1 --direction down --ratio 0.5 --focus",
-        )
+        self.assertTrue(calls[0].startswith("pane split --pane w1:p1 --direction down --ratio 0.5 --focus --env "))
 
     def test_direction_right_passed_to_split(self):
         result, calls = run_snapshot_script(["right"])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            calls[0],
-            "pane split --pane w1:p1 --direction right --ratio 0.5 --focus",
-        )
+        self.assertTrue(calls[0].startswith("pane split --pane w1:p1 --direction right --ratio 0.5 --focus --env "))
 
     def test_invalid_direction_fails_without_herdr_calls(self):
         result, calls = run_snapshot_script(["diagonal"])
@@ -222,7 +229,7 @@ class TestHerdrSplitSnapshotPane(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             read_runs(calls)[0],
-            "pane run w1:p9 herdr pane read w1:p1 --source recent --lines 5000 --format ansi | less -R +G",
+            "pane run w1:p9 _herdr_receive_launch",
         )
 
 

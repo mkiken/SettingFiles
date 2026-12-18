@@ -24,14 +24,18 @@ if [[ -z "$src" ]]; then
   exit 2
 fi
 
-out=$(herdr pane split --pane "$src" --direction "$direction" --ratio 0.5 --focus)
+source "$(dirname "$0")/herdr_wait_shell_ready.sh"
+printf -v command 'herdr pane read %q --source recent --lines 5000 --format ansi | less -R +G' "$src"
+launch_dir=$(_herdr_stage_launch "$command") || exit 1
+trap '_herdr_cleanup_launch "$launch_dir"' EXIT
+
+out=$(herdr pane split --pane "$src" --direction "$direction" --ratio 0.5 --focus --env "SETTINGFILES_HERDR_LAUNCH=$launch_dir")
 new=$(jq -r '.result.pane.pane_id' <<<"$out")
 if [[ -z "$new" || "$new" == "null" ]]; then
   echo "herdr snapshot split: pane split結果からpane_idを取得できませんでした" >&2
   exit 1
 fi
 
-source "$(dirname "$0")/herdr_wait_shell_ready.sh"
 _herdr_wait_shell_ready "$new" || exit 1
 
-herdr pane run "$new" "herdr pane read $src --source recent --lines 5000 --format ansi | less -R +G"
+_herdr_send_launch "$new" "$launch_dir" snapshot

@@ -82,6 +82,8 @@
 "shell/herdr/herdr_wait_shell_ready.sh" = [
   "tests/shell/zsh/alias/ai/test_ai_zsh__herdr_run_in_new_tab.py",
   "tests/shell/herdr/test_herdr_split_snapshot_pane_sh.py",
+  "tests/shell/herdr/test_herdr_ai_launch_sh.py",
+  "tests/shell/herdr/test_herdr_compose_split_sh.py",
 ]
 
 # config-audit のアダプタ3種は orchestrator_core.md との契約テストで検証される
@@ -676,6 +678,10 @@
 
 ".claude/skills/herdr-dev/references/notify-rich.md" = [
   "tests/terminal/herdr/plugins/notify_rich/test_herdr_plugin_toml__herdr_plugin_notify.py",
+]
+
+".claude/skills/herdr-dev/references/popups.md" = [
+  "tests/shell/zsh/alias/ai/test_ai_zsh__herdr_run_in_new_tab.py",
 ]
 
 "terminal/herdr/plugins/notify-rich/notify-on-agent-status.sh" = [

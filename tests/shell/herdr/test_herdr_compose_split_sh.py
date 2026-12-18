@@ -31,6 +31,7 @@ case "$1 $2" in
   "pane split")
     for arg in "$@"; do
       case "$arg" in
+        SETTINGFILES_HERDR_LAUNCH=*) printf '%s' "${arg#*=}" > "$HERDR_LOG.launch" ;;
         SETTINGFILES_COMPOSE_*=*) printf 'export %q\\n' "$arg" >> "$SPLIT_ENV" ;;
       esac
     done
@@ -39,6 +40,12 @@ case "$1 $2" in
     printf '%s' '{"result":{"pane":{"pane_id":"w1:p9"}}}'
     ;;
   "pane run")
+    if [[ "$4" == _herdr_receive_launch ]]; then
+      launch_dir=$(cat "$HERDR_LOG.launch")
+      cat "$launch_dir/command" >> "$RUN_LOG"
+      /bin/mv "$launch_dir/command" "$launch_dir/started"
+      exit 0
+    fi
     if [[ "$4" == *'--open-draft'* ]]; then
       source "$SPLIT_ENV"
       bash "$COMPOSE_SCRIPT" --open-draft >/dev/null 2>&1 &
@@ -140,7 +147,7 @@ class TestHerdrComposeLaunch(unittest.TestCase):
     def test_splits_right_and_runs_edit_mode_for_source_pane(self):
         r = run_compose([])
         self.assertEqual(r["result"].returncode, 0, r["result"].stderr)
-        self.assertIn("pane split --pane w1:p1 --direction right --ratio 0.5 --focus", r["calls"])
+        self.assertTrue(any(call.startswith("pane split --pane w1:p1 --direction right --ratio 0.5 --focus --env ") for call in r["calls"]))
         edit_runs = [c for c in r["runs"] if "--edit" in c]
         self.assertEqual(len(edit_runs), 1)
         self.assertIn("herdr-compose-split.sh --edit w1:p1; exit", edit_runs[0])
@@ -148,7 +155,7 @@ class TestHerdrComposeLaunch(unittest.TestCase):
     def test_splits_down_and_runs_edit_mode_for_source_pane(self):
         r = run_compose(["down"])
         self.assertEqual(r["result"].returncode, 0, r["result"].stderr)
-        self.assertIn("pane split --pane w1:p1 --direction down --ratio 0.5 --focus", r["calls"])
+        self.assertTrue(any(call.startswith("pane split --pane w1:p1 --direction down --ratio 0.5 --focus --env ") for call in r["calls"]))
         self.assertIn("herdr-compose-split.sh --edit w1:p1; exit", r["runs"][-1])
 
     def test_invalid_direction_exits_2_without_calling_herdr(self):

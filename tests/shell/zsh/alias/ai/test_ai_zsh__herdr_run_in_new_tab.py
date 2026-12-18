@@ -1,10 +1,11 @@
+import shlex
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 
-from support import REPO_ROOT
+from support import REPO_ROOT, sanitized_env
 AI_ALIASES = REPO_ROOT / "shell/zsh/alias/ai/ai.zsh"
 
 # _herdr_wait_shell_ready の1attemptあたりのwaitタイムアウト（ai.zshのattempt_timeout_msと一致させる）
@@ -18,6 +19,8 @@ def run_herdr_run_in_new_tab(
     *,
     tab_create_exit: int = 0,
     tab_create_json: str = '{"result":{"tab":{"tab_id":"w1:t3"},"root_pane":{"pane_id":"w1:p2"}}}',
+    dropped_launches: int = 0,
+    expected_payload: str | None = None,
     wait_output_exit: int = 0,
     wait_output_failures: int = 0,
     wait_output_stderr: str = "",
@@ -34,11 +37,17 @@ def run_herdr_run_in_new_tab(
         script = f'''
 LOG="{log_path}"
 WAIT_COUNT_FILE="{wait_count_path}"
+test_sends=0
+gm-pr-review() {{ print -r -- "$@" >> "{temp_dir}/received"; }}
 herdr() {{
     printf '%s\\n' "$*" >> "$LOG"
     case "$1" in
         tab)
             if [[ "$2" == "create" ]]; then
+                local arg
+                for arg in "$@"; do
+                    [[ "$arg" == SETTINGFILES_HERDR_LAUNCH=* ]] && print -r -- "${{arg#*=}}" > "$LOG.launch"
+                done
                 if [[ {tab_create_exit} -eq 0 ]]; then
                     printf '%s' '{tab_create_json}'
                 fi
@@ -46,7 +55,15 @@ herdr() {{
             fi
             ;;
         pane)
-            [[ "$2" == "run" ]] && return 0
+            if [[ "$2" == "run" ]]; then
+                if [[ "$4" == _herdr_receive_launch ]]; then
+                    (( ++test_sends ))
+                    if (( test_sends > {dropped_launches} )); then
+                        ( SETTINGFILES_HERDR_LAUNCH="$(<"$LOG.launch")"; _herdr_receive_launch; _herdr_receive_launch ) || return 1
+                    fi
+                fi
+                return 0
+            fi
             [[ "$2" == "send-keys" ]] && return 0
             if [[ "$2" == "wait-output" ]]; then
                 local wait_count=$(( $(cat "$WAIT_COUNT_FILE" 2>/dev/null || echo 0) + 1 ))
@@ -77,12 +94,18 @@ source "{AI_ALIASES}"
         result = subprocess.run(
             ["zsh", "-fc", script],
             cwd=REPO_ROOT,
-            env={"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
+            env=sanitized_env({
+                "SET": str(REPO_ROOT), "TMPDIR": temp_dir,
+                "AI_REVIEW_POLL_COUNT": "1", "AI_REVIEW_POLL_INTERVAL": "0","PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"}),
             text=True,
             capture_output=True,
             check=False,
         )
+        received = Path(temp_dir) / "received"
+        if expected_payload is not None:
+            assert received.read_text() == expected_payload
         calls = log_path.read_text().splitlines() if log_path.exists() else []
+        assert not list(Path(temp_dir).glob("herdr-launch.*"))
         return result, calls
 
 
@@ -110,6 +133,25 @@ def command_runs(calls: list[str], command: str) -> list[str]:
 
 
 class HerdrRunInNewTabTest(unittest.TestCase):
+    def test_lost_launch_is_retried_and_payload_runs_exactly_once(self):
+        prompt = "日本語 with spaces\nquotes ' and \""
+        arg = shlex.quote(prompt)
+        result, calls = run_herdr_run_in_new_tab(
+            f"prompt={arg}; " + """_herdr_run_in_new_tab '' /work repo "gm-pr-review ${(q)prompt}" """,
+            dropped_launches=1,
+            expected_payload=prompt + "\n",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls.count("pane run w1:p2 _herdr_receive_launch"), 2)
+
+    def test_exhausted_launch_reports_pane_and_cleans_up(self):
+        result, calls = run_herdr_run_in_new_tab(
+            "_herdr_run_in_new_tab '' /work repo 'gm-pr-review 123'", dropped_launches=3,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("repo: 起動コマンドの実行を確認できませんでした (pane_id=w1:p2)", result.stderr)
+        self.assertEqual(calls.count("pane run w1:p2 _herdr_receive_launch"), 3)
+
     def test_calls_happen_in_order_tab_create_marker_wait_then_command(self):
         result, calls = run_herdr_run_in_new_tab(
             '_herdr_run_in_new_tab "" "/tmp/work" "label" "gm-pr-review 123"'
@@ -122,8 +164,8 @@ class HerdrRunInNewTabTest(unittest.TestCase):
         self.assertTrue(marker_runs(calls)[0].startswith("pane run w1:p2 print -r -- __herdr_ready_"))
         self.assertEqual(len(wait_calls(calls)), 1, calls)
         self.assertTrue(wait_calls(calls)[0].startswith("pane wait-output w1:p2 --match __herdr_ready_"))
-        self.assertEqual(len(command_runs(calls, "gm-pr-review 123")), 1, calls)
-        self.assertEqual(calls[-1], "pane run w1:p2 gm-pr-review 123")
+        self.assertEqual(len(command_runs(calls, "_herdr_receive_launch")), 1, calls)
+        self.assertEqual(calls[-1], "pane run w1:p2 _herdr_receive_launch")
 
     def test_focus_on_create_uses_focus_instead_of_no_focus(self):
         result, calls = run_herdr_run_in_new_tab(
@@ -135,7 +177,7 @@ class HerdrRunInNewTabTest(unittest.TestCase):
         self.assertNotIn("--no-focus", calls[0])
         self.assertEqual(len(marker_runs(calls)), 1, calls)
         self.assertEqual(len(wait_calls(calls)), 1, calls)
-        self.assertEqual(calls[-1], "pane run w1:p2 :")
+        self.assertEqual(calls[-1], "pane send-keys w1:p2 ctrl+u")
 
     def test_marker_sent_split_but_waited_concatenated(self):
         # 入力エコーには分割形しか現れないよう、送信は `head""tail`、
@@ -160,8 +202,8 @@ class HerdrRunInNewTabTest(unittest.TestCase):
 
         self.assertEqual(len(marker_runs(calls)), 2, calls)
         self.assertEqual(len(wait_calls(calls)), 2, calls)
-        self.assertEqual(len(command_runs(calls, "gm-pr-review 123")), 1, calls)
-        self.assertEqual(calls[-1], "pane run w1:p2 gm-pr-review 123")
+        self.assertEqual(len(command_runs(calls, "_herdr_receive_launch")), 1, calls)
+        self.assertEqual(calls[-1], "pane run w1:p2 _herdr_receive_launch")
         # マーカーをattempt間で再利用してはならない: pane wait-output --source recent は
         # 累積スナップショットを検索するため、同一マーカーだと2回目以降のwaitが1回目の
         # 出力に即マッチし、zshrc初期化中にreadyと誤判定する。初期化中に送った本命は
@@ -191,7 +233,7 @@ class HerdrRunInNewTabTest(unittest.TestCase):
 
         self.assertEqual(send_keys_calls(calls), ["pane send-keys w1:p2 ctrl+u"], calls)
         clear_index = calls.index("pane send-keys w1:p2 ctrl+u")
-        command_index = calls.index("pane run w1:p2 gm-pr-review 123")
+        command_index = calls.index("pane run w1:p2 _herdr_receive_launch")
         self.assertLess(clear_index, command_index, calls)
 
     def test_wait_output_does_not_bound_the_search_with_lines(self):
@@ -219,7 +261,7 @@ class HerdrRunInNewTabTest(unittest.TestCase):
             wait_calls(calls)[0].endswith(f"--source recent --timeout {ATTEMPT_TIMEOUT_MS}"),
             wait_calls(calls)[0],
         )
-        self.assertFalse(any(c == "pane run w1:p2 gm-pr-review 123" for c in calls))
+        self.assertFalse(any(c == "pane run w1:p2 _herdr_receive_launch" for c in calls))
         # readyに至らなかったので行クリアも打たない
         self.assertEqual(send_keys_calls(calls), [], calls)
 
@@ -293,7 +335,7 @@ class HerdrRunInNewTabTest(unittest.TestCase):
         self.assertEqual(len(marker_runs(calls)), 1, calls)
         self.assertEqual(len(wait_calls(calls)), 1, calls)
         self.assertEqual(len(send_keys_calls(calls)), 1, calls)
-        self.assertEqual(calls[-1], "pane run w1:p2 gm-pr-review 123", calls)
+        self.assertEqual(calls[-1], "pane run w1:p2 _herdr_receive_launch", calls)
 
     def test_missing_tab_id_warns_and_continues_with_empty_var(self):
         result, calls = run_herdr_run_in_new_tab(
@@ -306,7 +348,7 @@ class HerdrRunInNewTabTest(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), "got:")
         self.assertIn("tab_idを取得できませんでした", result.stderr)
         self.assertEqual(len(marker_runs(calls)), 1, calls)
-        self.assertEqual(calls[-1], "pane run w1:p2 gm-pr-review 123", calls)
+        self.assertEqual(calls[-1], "pane run w1:p2 _herdr_receive_launch", calls)
 
     def test_invalid_out_var_name_fails_before_pane_run(self):
         result, calls = run_herdr_run_in_new_tab(
@@ -322,7 +364,7 @@ class HerdrRunInNewTabTest(unittest.TestCase):
             '_herdr_run_in_new_tab "" "/tmp/work" "label" ":"'
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls[-1], "pane run w1:p2 :")
+        self.assertEqual(calls[-1], "pane send-keys w1:p2 ctrl+u")
 
 
 if __name__ == "__main__":

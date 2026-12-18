@@ -35,7 +35,7 @@
 #   本命を送っても TTY にエコーされるだけで実行されず消滅した。有効なのはZLE起動後
 #   （=ready判定後）のみ。
 _herdr_wait_shell_ready() {
-    local pane_id="$1"
+    local pane_id="$1" herdr_bin="${HERDR_BIN_PATH:-herdr}"
     local timeout_ms="${2:-24000}"
     local attempt_timeout_ms=800
     local max_attempts=$(( (timeout_ms + attempt_timeout_ms - 1) / attempt_timeout_ms ))
@@ -50,15 +50,84 @@ _herdr_wait_shell_ready() {
     for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
         marker_head="${marker_prefix}_${attempt}"
         marker="${marker_head}${marker_tail}"
-        herdr pane run "${pane_id}" "print -r -- ${marker_head}\"\"${marker_tail}" || return 1
-        if wait_error=$(herdr pane wait-output "${pane_id}" --match "${marker}" --source recent --timeout "${attempt_timeout_ms}" 2>&1 >/dev/null); then
+        "$herdr_bin" pane run "${pane_id}" "print -r -- ${marker_head}\"\"${marker_tail}" || return 1
+        if wait_error=$("$herdr_bin" pane wait-output "${pane_id}" --match "${marker}" --source recent --timeout "${attempt_timeout_ms}" 2>&1 >/dev/null); then
             # 本命コマンドが空の行に着地するよう行バッファをクリアする
-            herdr pane send-keys "${pane_id}" ctrl+u || return 1
+            "$herdr_bin" pane send-keys "${pane_id}" ctrl+u || return 1
             return 0
         fi
     done
 
     echo "新規ペインのシェル起動待ちがタイムアウトしました (pane_id=${pane_id})" >&2
     [[ -n "${wait_error}" ]] && echo "herdr pane wait-output: ${wait_error}" >&2
+    return 1
+}
+
+# コマンドをペインへ投入し、実際に実行されたことをマーカーファイルで確認する。
+# herdr pane run のキーストローク送信は稀に末尾（Enter含む）が欠落し、コマンドが
+# プロンプト行に残ったまま実行されないことがある（3AI CLI同時起動の高負荷時に頻発）。
+# ペイン出力の文字列照合は履歴由来のautosuggestionゴーストや累積スナップショットへ
+# 誤マッチするため使えない（herdr_wait_shell_ready.sh の記録を参照）が、
+# run_dirはラン毎の新規ディレクトリなのでマーカーファイルはstale化せず確実に判定できる。
+# 再送前に ctrl+u で行バッファをクリアし、前回の残骸との連結を避ける。
+# 受信側はマーカーのtouchを最初の行為にし、既存なら二重起動しないこと（遅延着弾+再送の競合対策）
+# 引数: pane_id marker_path command
+_herdr_send_verified() {
+    local pane_id="$1" herdr_bin="${HERDR_BIN_PATH:-herdr}"
+    local marker="$2"
+    local command="$3"
+    # テストが待ち時間を潰せるよう環境変数で上書き可能にする（既定は本番値）
+    local max_attempts="${AI_REVIEW_SEND_ATTEMPTS:-3}"
+    local poll_count="${AI_REVIEW_POLL_COUNT:-10}"
+    local poll_interval="${AI_REVIEW_POLL_INTERVAL:-0.5}"
+
+    # zshのlocalはtypesetなのでループ内で再宣言すると現在値をstdoutへ吐く。ループ外で1回だけ宣言する
+    local attempt poll
+    for (( attempt = 1; attempt <= max_attempts; attempt++ )); do
+        # 再送時は前回送信の残骸を消してから投入する（初回はwait_shell_readyがクリア済み）
+        [[ -f "$marker" ]] && return 0
+        if (( attempt > 1 )); then
+            "$herdr_bin" pane send-keys "$pane_id" ctrl+u >/dev/null 2>&1 || true
+        fi
+        [[ -f "$marker" ]] && return 0
+        "$herdr_bin" pane run "${pane_id}" "${command}" || {
+            echo "herdr pane runに失敗しました (pane_id=${pane_id})" >&2
+            return 1
+        }
+        for (( poll = 1; poll <= poll_count; poll++ )); do
+            [[ -f "${marker}" ]] && return 0
+            sleep "${poll_interval}"
+        done
+    done
+
+    [[ -f "$marker" ]]
+}
+
+_herdr_stage_launch() {
+    local launch_dir
+    launch_dir=$(mktemp -d "${TMPDIR:-/tmp}/herdr-launch.XXXXXXXX") || return 1
+    if ! printf '%s\n' "$1" >"$launch_dir/command"; then
+        _herdr_cleanup_launch "$launch_dir"
+        return 1
+    fi
+    printf '%s\n' "$launch_dir"
+}
+
+_herdr_cleanup_launch() {
+    local launch_dir="$1"
+    [[ -n "$launch_dir" ]] || return 0
+    unlink "$launch_dir/command" 2>/dev/null || true
+    unlink "$launch_dir/started" 2>/dev/null || true
+    rmdir "$launch_dir"
+}
+
+_herdr_send_launch() {
+    local pane_id="$1" launch_dir="$2" label="$3"
+    _herdr_send_verified "$pane_id" "$launch_dir/started" _herdr_receive_launch >/dev/null && return 0
+    # 受信側の rename と競合したときは、先にファイルを取った側が実行可否を決める。
+    if ! unlink "$launch_dir/command" 2>/dev/null && [[ -f "$launch_dir/started" ]]; then
+        return 0
+    fi
+    printf '%s: 起動コマンドの実行を確認できませんでした (pane_id=%s)\n' "$label" "$pane_id" >&2
     return 1
 }
