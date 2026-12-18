@@ -7,6 +7,8 @@
  * mdv は組み込み CSS の後にこれを配信するので !important は不要。
  */
 
+:root { --mdv-max-width: 1600px; }
+
 /* ---------- LIGHT ---------- */
 /* 素セレクタは data-theme 適用前のフレームも兼ねる */
 .markdown-body h1 { color: #0b2e59; }

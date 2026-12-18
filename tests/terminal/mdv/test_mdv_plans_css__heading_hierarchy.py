@@ -37,6 +37,9 @@ class MdvPlansCssTest(unittest.TestCase):
         cls.css = CSS_PATH.read_text(encoding="utf-8")
         cls.declarations = strip_comments(cls.css)
 
+    def test_default_content_width(self):
+        self.assertRegex(self.declarations, r":root\s*\{\s*--mdv-max-width:\s*1600px\s*;")
+
     def test_all_six_heading_levels_have_a_light_color(self):
         for level in LEVELS:
             with self.subTest(level=level):
