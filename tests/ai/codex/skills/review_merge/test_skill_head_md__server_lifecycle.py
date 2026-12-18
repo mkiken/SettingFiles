@@ -22,6 +22,17 @@ class ReviewMergeServerLifecycleTest(unittest.TestCase):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, core)
 
+    def test_review_cache_output_exception_is_bounded(self):
+        core = (REPO_ROOT / "ai/common/review_merge_core.md").read_text()
+        for requirement in (
+            "beneath the resolved `~/.cache/ai-review/` root require no external-write confirmation",
+            "including when <RUN_DIR> is resolved automatically",
+            "destinations escaping that root retain the usual confirmation requirements",
+            "Posting and deletion still require their normal approvals",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, core)
+
     def test_codex_generated_skill_embeds_the_core_procedure(self):
         head = (REPO_ROOT / "ai/codex/skills/review-merge/skill_head.md").read_text()
         generated = (REPO_ROOT / "ai/codex/skills/review-merge/SKILL.md").read_text()

@@ -58,6 +58,14 @@ class WorktreeAuthorizationContractTest(unittest.TestCase):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, self.section)
 
+    def test_explicit_skill_exception_preserves_other_approval_gates(self):
+        for requirement in (
+            "An explicitly invoked skill may define a limited exception for its workflow's external output files",
+            "Resolve symlinks before applying its exception; all other approval gates remain in force",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, self.section)
+
     def test_worktree_cleanup_rules_pin_provenance_and_confirmation(self):
         for requirement in (
             "only when direct evidence shows this session created it",

@@ -11,6 +11,8 @@ Before rendering, compare every `sources[].text` in `merged.json` against its or
 
 Merge the per-AI PR review result files in <RUN_DIR> into `merged.json` and generate `report.html`. Respond in Japanese.
 
+Workflow outputs beneath the resolved `~/.cache/ai-review/` root require no external-write confirmation, including when <RUN_DIR> is resolved automatically. Resolve symlinks in each target and existing parent directories first; destinations escaping that root retain the usual confirmation requirements. Posting and deletion still require their normal approvals.
+
 ## Inputs
 
 - <RUN_DIR>: run directory containing `claude.md` / `gemini.md` / `codex.md` (any subset). If none exists, stop and report the directory path.
