@@ -314,10 +314,10 @@ class ClaudeModelSelectionTest(unittest.TestCase):
 class GeminiModelSelectionTest(unittest.TestCase):
     def test_commands_select_the_expected_model(self):
         cases = (
-            ("gmh task", "gemini-4-hydrogen"),
+            ("gmh task", "gemini-helium"),
             ("gmn task", "gemini-4-neon"),
             ("gmc task", "gemini-4-carbon"),
-            ("gmmx task", "gemini-4-carbon"),
+            ("gmmx task", "gemini-4-neon"),
         )
 
         for command, model in cases:
@@ -328,14 +328,14 @@ class GeminiModelSelectionTest(unittest.TestCase):
     def test_workflow_commands_route_to_expected_gemini_models(self):
         cases = (
             ("gm-pr-review 123", "gemini-4-neon"),
-            ("gmmx-pr-review 123", "gemini-4-carbon"),
-            ("gm-pr-review-subagent 123", "gemini-4-hydrogen"),
+            ("gmmx-pr-review 123", "gemini-4-neon"),
+            ("gm-pr-review-subagent 123", "gemini-helium"),
             ("gm-pr-comment-review https://github.com/acme/widget/pull/42#discussion_r123", "gemini-4-neon"),
             ("gm-pcr https://github.com/acme/widget/pull/42#discussion_r123", "gemini-4-neon"),
-            ("gm-pr-body 123", "gemini-4-hydrogen"),
-            ("gm-pr-comment-implement https://github.com/acme/widget/pull/42#discussion_r123", "gemini-4-hydrogen"),
-            ("gm-pci https://github.com/acme/widget/pull/42#discussion_r123", "gemini-4-hydrogen"),
-            ("gm-web-summary https://example.com", "gemini-4-hydrogen"),
+            ("gm-pr-body 123", "gemini-helium"),
+            ("gm-pr-comment-implement https://github.com/acme/widget/pull/42#discussion_r123", "gemini-helium"),
+            ("gm-pci https://github.com/acme/widget/pull/42#discussion_r123", "gemini-helium"),
+            ("gm-web-summary https://example.com", "gemini-helium"),
         )
 
         for command, model in cases:

@@ -92,7 +92,7 @@
     "enabled": true
   },
   "model": {
-    "name": "gemini-4-hydrogen"
+    "name": "gemini-helium"
   },
   "output": {
     "format": "text"
@@ -142,10 +142,10 @@
   },
   "modelConfigs": {
     "customAliases": {
-      "second-opinion-gemini-4-hydrogen-low": {
+      "second-opinion-gemini-helium-low": {
         "extends": "chat-base",
         "modelConfig": {
-          "model": "gemini-4-hydrogen",
+          "model": "gemini-helium",
           "generateContentConfig": {
             "thinkingConfig": {
               "thinkingLevel": "LOW"
@@ -153,10 +153,10 @@
           }
         }
       },
-      "second-opinion-gemini-4-hydrogen-medium": {
+      "second-opinion-gemini-helium-medium": {
         "extends": "chat-base",
         "modelConfig": {
-          "model": "gemini-4-hydrogen",
+          "model": "gemini-helium",
           "generateContentConfig": {
             "thinkingConfig": {
               "thinkingLevel": "MEDIUM"
@@ -164,10 +164,10 @@
           }
         }
       },
-      "second-opinion-gemini-4-hydrogen-high": {
+      "second-opinion-gemini-helium-high": {
         "extends": "chat-base",
         "modelConfig": {
-          "model": "gemini-4-hydrogen",
+          "model": "gemini-helium",
           "generateContentConfig": {
             "thinkingConfig": {
               "thinkingLevel": "HIGH"

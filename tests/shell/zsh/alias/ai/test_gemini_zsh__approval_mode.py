@@ -39,10 +39,10 @@ source {shlex.quote(str(GEMINI_ZSH))}
 
     def test_default_approval_mode_is_yolo_for_gmh_gmn_gmc_and_gmmx(self):
         for cmd, expected_model in (
-            ("gmh task", "gemini-4-hydrogen"),
+            ("gmh task", "gemini-helium"),
             ("gmn task", "gemini-4-neon"),
             ("gmc task", "gemini-4-carbon"),
-            ("gmmx task", "gemini-4-carbon"),
+            ("gmmx task", "gemini-4-neon"),
         ):
             with self.subTest(cmd=cmd):
                 result = self.run_command(cmd)
@@ -54,10 +54,10 @@ source {shlex.quote(str(GEMINI_ZSH))}
 
     def test_gmhp_gmnp_gmcp_gmmxp_pass_plan_mode_without_duplicates(self):
         for cmd, expected_model in (
-            ("gmhp task", "gemini-4-hydrogen"),
+            ("gmhp task", "gemini-helium"),
             ("gmnp task", "gemini-4-neon"),
             ("gmcp task", "gemini-4-carbon"),
-            ("gmmxp task", "gemini-4-carbon"),
+            ("gmmxp task", "gemini-4-neon"),
         ):
             with self.subTest(cmd=cmd):
                 result = self.run_command(cmd)

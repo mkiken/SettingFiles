@@ -58,9 +58,9 @@ gmnr() { _gm_resume_with_picker gmn "$@" }
 
 gmcr() { _gm_resume_with_picker gmc "$@" }
 
-# `h` selects Hydrogen.
+# `h` selects Helium.
 gmh() {
-    gm --model gemini-4-hydrogen "$@"
+    gm --model gemini-helium "$@"
 }
 
 # `n` selects Neon.
@@ -73,8 +73,9 @@ gmc() {
     gm --model gemini-4-carbon "$@"
 }
 
+# Carbonはセキュリティ特化寄りで、総合推論性能・速度・コスト面ではNeonが上回るためNeonを使用（Carbonを明示したい場合はgmcを使用）。
 gmmx() {
-    gmc "$@"
+    gmn "$@"
 }
 
 gmhp() {
@@ -109,14 +110,14 @@ gm-pr-review() {
     gmn -i "/pr-review $pr_number${review_prompt:+ $review_prompt} $(_ai_gemini_failsafe_note "$pr_number")"
 }
 
-# 高モデル版: Carbon
+# 高モデル版: Neon（理由は gmmx 定義のコメント参照）
 gmmx-pr-review() {
     local pr_number review_prompt
     _ai_pr_review_resolve_args pr_number review_prompt "$@" || return 1
     gmmx -i "/pr-review $pr_number${review_prompt:+ $review_prompt} $(_ai_gemini_failsafe_note "$pr_number")"
 }
 
-# オーケストレーターはHydrogen、並列起動されるサブエージェント(ai/gemini/agents/)はNeon
+# オーケストレーターはHelium、並列起動されるサブエージェント(ai/gemini/agents/)はNeon
 gm-pr-review-subagent() {
     local pr_number review_prompt
     _ai_pr_review_resolve_args pr_number review_prompt "$@" || return 1

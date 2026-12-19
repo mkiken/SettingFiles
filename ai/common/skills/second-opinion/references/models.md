@@ -6,7 +6,7 @@ Pass an explicit model and effort, except for an explicitly selected Gemini cust
 |---|---|---|
 | codex | `gpt-6.2-sol`, `gpt-6.3-astra`, `gpt-6.1-terra`, `gpt-6-luna` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh` |
 | claude | `opus`, `sonnet`, `fable`, `haiku` | `low`, `medium`, `high`, `xhigh`, `max` |
-| gemini | `gemini-4-hydrogen`, `gemini-4-neon`, `gemini-4-carbon` | `low`, `medium`, `high` (via `second-opinion-<model>-<effort>` aliases) |
+| gemini | `gemini-helium`, `gemini-4-neon`, `gemini-4-carbon` | `low`, `medium`, `high` (via `second-opinion-<model>-<effort>` aliases) |
 
 Gemini aliases are configured in `ai/gemini/settings.json` and must also exist in the active Gemini settings. Actual account responses are unverified; report CLI errors as is.
 
@@ -16,8 +16,8 @@ The codex effort values come from a third-party README; only `low` has been run.
 
 | difficulty | proposal |
 |---|---|
-| routine check, quick view | codex `gpt-6.2-sol` + `medium`; claude `sonnet` + `medium`; gemini `gemini-4-hydrogen` + `medium` |
+| routine check, quick view | codex `gpt-6.2-sol` + `medium`; claude `sonnet` + `medium`; gemini `gemini-helium` + `medium` |
 | hard bug, design judgment, review before shipping | codex `gpt-6.2-sol` + `high`; claude `opus` + `high`; gemini `gemini-4-neon` + `high` |
-| highest stakes only | add `xhigh` (codex/claude) or `gemini-4-carbon` + `high`; mention that cost and time rise sharply |
+| highest stakes only | add `xhigh` (codex/claude) or `gemini-4-neon` + `high`; mention that cost and time rise sharply |
 
 Say in the confirmation which difficulty you assumed and why.

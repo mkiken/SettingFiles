@@ -88,7 +88,7 @@ source {shlex.quote(str(GEMINI_ZSH))}
 
     def test_gmhr_gmnr_gmcr_select_session_with_fzf_without_arguments(self):
         for cmd, expected_model in (
-            ("gmhr", "gemini-4-hydrogen"),
+            ("gmhr", "gemini-helium"),
             ("gmnr", "gemini-4-neon"),
             ("gmcr", "gemini-4-carbon"),
         ):
