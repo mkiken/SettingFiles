@@ -25,6 +25,8 @@ Handle results in completion order. Whenever you ask the user about an item, fir
 
 Record reasoning and policy as `draft`. Obtain explicit per-item approval of the final action (`fix`, `post`, or `dismiss`), policy, and exact posting text when applicable. Set `approved` only after that confirmation. A changed action, policy or posting text returns the item to `draft` until confirmed again. Previously approved items without action need that decision before execution. A fix approval immediately feeds its design to **Incremental considered fixes**, even for one item; do not wait for all research. Post approvals queue for one final posting pass; dismiss approvals need no implementation. A failed worker leaves its item unresolved with the failure reported, never implicitly approved.
 
+Create a fix worktree only after the group is successfully recorded in `fix/fix_state.json` and a fresh read confirms the saved group and expected parent OID. Run dependent commands separately or short-circuit them on failure. If registration or readback fails, preserve the approval and stop that group before creating its worktree or launching its implementer.
+
 Only the parent writes shared state and performs mutating Git/GitHub operations. Researchers write only their assigned report, implementers only their assigned worktree. Never edit the calling worktree as an inline shortcut.
 
 Write `consider/consider_state.json` with this shape, retaining other items:
