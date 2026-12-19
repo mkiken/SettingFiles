@@ -103,13 +103,33 @@ class CommitConfirmationContractTest(unittest.TestCase):
         self.assertIn("push that branch with `-u`", content)
         self.assertIn("verify its remote ref and configured upstream match the pushed branch", content)
 
-    def test_commit_still_requires_user_choice(self):
-        self.assertIn("inspect the working tree, then ask whether", self.workflow)
+    def test_commit_falls_back_to_user_choice(self):
+        self.assertIn("When confirmation is required, ask whether", self.workflow)
         self.assertIn(
             "to commit and push, commit only, or leave changes uncommitted",
             self.workflow,
         )
         self.assertIn("Perform the selected git action", self.workflow)
+
+    def test_reuse_requires_approved_scope_and_verified_git_target(self):
+        content = (REPO_ROOT / "ai/common/skills/task-completion/SKILL.md").read_text()
+        rule = content.split("## Reuse approved implementation decisions\n", 1)[1]
+        rule = rule.split("\n## Post-Implementation Workflow", 1)[0]
+        for requirement in (
+            "approval of a Plan Mode plan or of the actual repair design",
+            "Item selection, workflow choice",
+            "Compare the final task diff",
+            "verify that required checks passed",
+            "unapproved change to behavior, scope, or verification",
+            "use the owning workflow's existing confirmation",
+            "the target is unknown or changed",
+            "commits outside the approved scope",
+            "An explicit commit-only instruction limits the action to a commit",
+            "verification, and conflict-resolution checks",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, rule)
+        self.assertIn("then commit and push through the existing workflow", rule)
 
     def test_commit_choice_displays_resolved_push_destination(self):
         choice = self.workflow.split("For Claude and Gemini, present exactly:", 1)[0]

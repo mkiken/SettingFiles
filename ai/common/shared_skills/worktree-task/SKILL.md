@@ -127,6 +127,8 @@ Use only safe deletion. If either cleanup operation fails, preserve the remainin
 
 When deliverable changes exist, summarize the changed paths and verification results. If the invoking worktree is currently dirty, say so in that summary and name the dirty paths, so the merge choices are not selected under the assumption that they will succeed.
 
+Apply task-completion’s **Reuse approved implementation decisions**. If eligible, record `commit_merge_push` after announcing the plan, or record the narrower Git action already authorized by the user. Use the same staging, merge, and push checks as for a menu selection. Otherwise use the existing menu below.
+
 Before displaying the choices, run task-completion’s **Check the Herdr lazygit target** with the verified task worktree as the commit target.
 
 Ask exactly these four authored choices through the platform's user-confirmation mechanism:

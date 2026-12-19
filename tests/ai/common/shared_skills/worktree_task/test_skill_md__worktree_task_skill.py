@@ -229,6 +229,18 @@ class WorktreeTaskSkillContentTest(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, self.content)
 
+    def test_approved_design_uses_existing_merge_and_push_path(self):
+        text = (REPO_ROOT / "ai/common/shared_skills/worktree-task/SKILL.md").read_text()
+        decisions = text.split("## Confirm and create the commit\n", 1)[1]
+        for requirement in (
+            "Reuse approved implementation decisions",
+            "If eligible, record `commit_merge_push`",
+            "same staging, merge, and push checks",
+            "Otherwise use the existing menu below",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, decisions)
+
     def test_confirmation_contract_has_four_way_finalization_and_conflict_gate(self):
         normalized_content = " ".join(self.content.split())
         for label in (

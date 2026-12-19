@@ -19,11 +19,20 @@ At task completion, before the Post-Implementation Workflow even when skipped, c
 
 At task completion, list the worktrees this session created and apply the worktree cleanup rules in the always-on instructions (`Cross-Repository Work`): remove a clean self-initiated temporary worktree and its branch, ask before removing any other, and leave worktrees this session did not create untouched. Briefly report what was removed or kept; skip silently when none exist. Then continue to the Post-Implementation Workflow.
 
+## Reuse approved implementation decisions
+
+At task start, record the repository, intended integration branch, push remote, and destination branch under the owning workflow's normal rules. At completion, use this decision in the normal workflow, worktree-task, or ordinary review-fix.
+
+- Reuse explicit user approval of a Plan Mode plan or of the actual repair design in ordinary review-fix. Item selection, workflow choice, an implementer's summary, and a status label alone do not establish approval. Compare the final task diff with the latest approved scope and verify that required checks passed. Behavior-preserving local coding choices delegated by the plan are in scope.
+- If implementation needs a material design change, stop that part and ask before proceeding. If any unapproved change to behavior, scope, or verification remains in the final diff, or if approval or conformance is unverified after resume or handoff, describe the gap and use the owning workflow's existing confirmation. A revised decision explicitly approved by the user counts as part of the approved design.
+- Honor explicit limits on Git actions and any separate approval required by the repository or owning workflow. Before skipping confirmation, verify the commit and integration targets and resolve the normal push target again. Use the existing confirmation if the target is unknown or changed, or if the push would include commits outside the approved scope. Recheck the outgoing commits and destination immediately before the push. If they changed after the decision, stop and confirm before pushing.
+- When eligible, announce the changes, verification, current branch and push destination, then commit and push through the existing workflow. For a dedicated task worktree, use the existing merge and cleanup sequence before pushing. An explicit commit-only instruction limits the action to a commit. Keep all staging, branch-state, verification, and conflict-resolution checks.
+
 ## Post-Implementation Workflow
 
 Skip this workflow when no commit is needed: read-only work, planning, investigation, review-only work, no repository deliverable changes, only deleted temp files, or explicit "do not commit/use git".
 
-When implementation is complete and a commit is needed, inspect the working tree, then ask whether to commit and push, commit only, or leave changes uncommitted via the platform-specific `# User Confirmation` mechanism. Before asking, display the current branch, push remote, and destination branch; mark any unresolved value as unknown instead of guessing. Resolve the destination from the planned push: do not infer the destination branch from the upstream when the planned push uses the current branch name. Also run **Check the Herdr lazygit target** before asking. For Claude and Gemini, present exactly:
+When implementation is complete and a commit is needed, inspect the working tree and apply **Reuse approved implementation decisions**. When confirmation is required, ask whether to commit and push, commit only, or leave changes uncommitted via the platform-specific `# User Confirmation` mechanism. Before asking, display the current branch, push remote, and destination branch; mark any unresolved value as unknown instead of guessing. Resolve the destination from the planned push: do not infer the destination branch from the upstream when the planned push uses the current branch name. Also run **Check the Herdr lazygit target** before asking. For Claude and Gemini, present exactly:
 
 1. **コミットしてプッシュ** — コミットを作成し、リモートへプッシュする
 2. **コミットのみ** — コミットを作成するがプッシュはしない

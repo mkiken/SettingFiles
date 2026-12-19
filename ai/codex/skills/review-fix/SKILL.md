@@ -7,7 +7,7 @@ description: >
 
 Parse the arguments after the skill name: a token containing `/` is <RUN_DIR>; numeric tokens (space/comma separated) are <ITEM_NUMBERS>. If <RUN_DIR> is absent, resolve the current branch's PR via `gh pr view --json number --jq .number` and run `bash ~/.config/ai-pr/bin/ai_review_run_dir.sh --latest <PR_NUMBER>`.
 
-For every user confirmation, follow the always-on `# User Confirmation` rules and wait for the reply: the initial confirmation when one is needed, resume-or-discard, each rolling design confirmation (承認 / 修正依頼 / スキップ), each group's four-choice commit/merge confirmation, the two-choice merge-conflict confirmation, and the PR body update confirmation.
+For every user confirmation, follow the always-on `# User Confirmation` rules and wait for the reply: the initial confirmation when one is needed, resume-or-discard, each rolling design confirmation (承認 / 修正依頼 / スキップ), each group's four-choice commit/merge confirmation when required, the two-choice merge-conflict confirmation, and the PR body update confirmation.
 
 <WORKTREE_TASK_DOC> = `~/.codex/skills/worktree-task/SKILL.md`.
 
@@ -115,10 +115,12 @@ Item status stays `pending|fixed|skipped|rejected` — review-merge's carryover 
 
 ## Inline Flow
 
+For ordinary review-fix, record Git targets before edits using task-completion’s **Reuse approved implementation decisions**. In Subagent Flow, record them in **Setup**, for the calling branch.
+
 1. Fix the items one by one. For each item: read the file and enough surrounding context, use every source's detail text as guidance, apply the fix. If the finding looks wrong, already fixed, or the fix is genuinely ambiguous, skip it and record the reason — never guess.
 2. After all items, run the repository's relevant tests (follow the project's documented test command).
 3. Write `<RUN_DIR>/fix/fix_state.json` per the schema above with the final per-item outcomes (terminal statuses only) — the next merge run reads it for carryover.
-4. Final summary in Japanese: per item — 修正済み (what changed, files touched) or スキップ (why); then `git diff --stat` output. Do not commit — leave the commit decision to the session's normal workflow.
+4. Final summary in Japanese: per item — 修正済み (what changed, files touched) or スキップ (why); then `git diff --stat` output. Leave Git finalization to the session's normal workflow. Pass along the explicitly approved fix design when available, with the final diff and verification. Selecting items or Inline Flow alone does not approve the design.
 5. Run **Temp worktree cleanup** below.
 
 ## Subagent Flow
@@ -135,7 +137,7 @@ Exceptions for this flow:
 
 - Do not derive a slug via `herdr-tab-label` and do not set a tab label. Follow the repository's branch naming rules, defaulting to `task/review-fix-<group>-<timestamp>` when no rule applies. Apply worktree-task's uniqueness suffix rule if the branch already exists.
 - *Preserve the workflow through plan mode* does not apply; this skill is already an approved, explicit invocation.
-- Its four-choice commit confirmation is asked per group through this platform's confirmation mechanism (see the adapter).
+- Apply the existing four-choice commit confirmation per group when the approval cannot be reused (see the adapter).
 - The commit is created by this session inside the task worktree, never by the implementer.
 
 ### Setup
@@ -165,7 +167,9 @@ Implementer payload: <RUN_DIR>, group id, design file path, <WORKTREE_PATH>. Whe
 
 Handle finished groups in completion order, one at a time — never overlap two groups' commit/merge sequences, and never start the next before the current one reaches a terminal state.
 
-Per group, follow worktree-task's *Confirm and create the commit*: ask its four choices, then for anything other than `コミットしない` stage only the design's `## Files to edit` paths explicitly inside the task worktree, verify the staged diff, commit with the repository's message convention, and record `commit_oid` and `merge_action`.
+For ordinary review-fix, compare this group's final diff with the exact design the user approved in **Rolling Confirmation**, then apply task-completion's **Reuse approved implementation decisions** via worktree-task's *Confirm and create the commit*. If approval cannot be reused, ask the four existing choices. For the incremental considered entry, use its three choices and deferred push rule above.
+
+For any action except `コミットしない`, stage only the design's `## Files to edit` paths explicitly inside the task worktree, verify the staged diff, commit with the repository's message convention, and record `commit_oid` and `merge_action`.
 
 - Before merging, save the group's patch: `git diff <created_from_oid>..<commit_oid> -- <files>` into `<RUN_DIR>/fix/patch-<group>.diff`, so the group stays reverse-appliable as one unit after the merge.
 - `commit_merge` / `commit_merge_push`: apply *Require a clean invoking worktree before merging* (a failure downgrades the group to `commit_only` semantics → `committed`), then *Merge and verify cleanup*, then the independent ancestor and cleanup checks. Success → `fixed`. Push only for `commit_merge_push`, via *Finish the selected merge action*.
