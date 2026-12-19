@@ -216,7 +216,14 @@ class FinalReplyFormatTest(unittest.TestCase):
         ):
             with self.subTest(rule=rule):
                 self.assertIn(rule, self.skill)
-        self.assertIn("`該当なし` or `提案あり`", self.prompt)
+        for rule in (
+            "`None` (`該当なし`) when nothing qualifies",
+            "one bullet per proposal",
+            "`適用済み`, `対応中`, `未決`, `見送り`",
+        ):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, self.prompt)
+        self.assertNotIn("提案あり", self.prompt)
         self.assertIn('when the user explicitly asks', self.skill)
         self.assertIn('ask approval per proposal', self.improvement)
 
