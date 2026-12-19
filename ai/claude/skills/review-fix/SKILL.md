@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Parse `$ARGUMENTS`: a token containing `/` is <RUN_DIR>; numeric tokens (space/comma separated) are <ITEM_NUMBERS>. If <RUN_DIR> is absent, resolve the current branch's PR via `gh pr view --json number --jq .number` and run `bash ~/.config/ai-pr/bin/ai_review_run_dir.sh --latest <PR_NUMBER>`.
 
-Confirmations: initial selection, resume-or-discard, each rolling design confirmation (承認 / 修正依頼 / スキップ, with 修正依頼 feedback collected as free text), each group's four-choice commit/merge confirmation, the two-choice merge-conflict confirmation, and the PR body update confirmation.
+Confirmations: the initial confirmation when one is needed, resume-or-discard, each rolling design confirmation (承認 / 修正依頼 / スキップ, with 修正依頼 feedback collected as free text), each group's four-choice commit/merge confirmation, the two-choice merge-conflict confirmation, and the PR body update confirmation.
 
 <WORKTREE_TASK_DOC> = `~/.claude/skills/worktree-task/SKILL.md`.
 

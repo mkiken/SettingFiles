@@ -12,7 +12,7 @@ class ReviewFixPrBodyUpdateTest(unittest.TestCase):
         for required in (
             "including with explicit ids",
             "regardless of the saved decision",
-            "show how it is addressed in the initial confirmation",
+            "show how it is addressed in the initial listing",
             "Apply it in Inline Flow and PR Body Fix Flow",
             "include it by item id in the group's designer `<CONSTRAINTS>`",
         ):
@@ -41,6 +41,8 @@ class ReviewFixPrBodyUpdateTest(unittest.TestCase):
         flow = text.split("## PR Body Fix Flow", 1)[1].split("## fix_state.json", 1)[0]
         self.assertIn("if every selected finding explicitly requests only a PR body correction", routing)
         self.assertIn("Otherwise: 1 group → Inline Flow; 2+ groups → Subagent Flow.", routing)
+        self.assertIn("the grouping is informational and needs no approval", routing)
+        self.assertNotIn("confirm the items and grouping", routing)
         for required in (
             "explicit approval before applying",
             "independent of the code worktree, commit, and push workflow",
