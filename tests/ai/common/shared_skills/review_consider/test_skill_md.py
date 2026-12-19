@@ -100,6 +100,11 @@ class ReviewConsiderContractTest(unittest.TestCase):
         doc = (REPO_ROOT / ".claude/skills/ai-prompt-generation/references/report-servers.md").read_text()
         self.assertTrue("review-consider" in doc and "action" in doc)
 
+    def test_confirmation_restates_original_finding(self):
+        skill = (SKILL / "SKILL.md").read_text()
+        for rule in ("restate the original finding", "plain Japanese"):
+            self.assertIn(rule, skill)
+
     def test_others_pr_excludes_fix_by_default(self):
         skill = (SKILL / "SKILL.md").read_text()
         for rule in (
