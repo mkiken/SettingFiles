@@ -133,7 +133,7 @@ Read <WORKTREE_TASK_DOC> (the adapter defines the path) before creating the firs
 
 Exceptions for this flow:
 
-- Do not derive a slug via `herdr-tab-label` and do not set a tab label. The branch is `task/review-fix-<group>-<timestamp>` — apply worktree-task's uniqueness suffix rule if it already exists.
+- Do not derive a slug via `herdr-tab-label` and do not set a tab label. Follow the repository's branch naming rules, defaulting to `task/review-fix-<group>-<timestamp>` when no rule applies. Apply worktree-task's uniqueness suffix rule if the branch already exists.
 - *Preserve the workflow through plan mode* does not apply; this skill is already an approved, explicit invocation.
 - Its four-choice commit confirmation is asked per group through this platform's confirmation mechanism (see the adapter).
 - The commit is created by this session inside the task worktree, never by the implementer.
