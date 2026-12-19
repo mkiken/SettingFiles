@@ -22,6 +22,16 @@ class ReviewMergeCarryoverValuesTest(unittest.TestCase):
     def setUpClass(cls):
         cls.core = CORE_PATH.read_text(encoding="utf-8")
 
+    def test_dismiss_note_is_context_for_the_matching_finding(self):
+        content = CORE_PATH.read_text(encoding="utf-8")
+        for required in (
+            "same-file, same-root-cause match whose previous browser decision was `dismiss`",
+            "relate that reason to the current evidence",
+            "Keep the new item available for a fresh decision",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, content)
+
     def test_all_carryover_values_declared_in_core(self):
         for value in CARRYOVER_VALUES:
             with self.subTest(value=value):

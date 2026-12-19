@@ -96,15 +96,17 @@ class ReviewServerTest(unittest.TestCase):
         error.exception.close()
         self.assertFalse((self.run_dir / "state.json").exists())
 
-    def test_consider_note_roundtrip_and_invalid_state(self):
+    def test_review_note_roundtrip_for_every_decision_and_invalid_state(self):
         with self.request("/api/state") as missing:
             self.assertEqual(missing.status, 204)
         state = self.valid_state()
-        state["items"]["1"] = {"decision": "consider", "note": "inspect"}
-        with self.request("/api/state", "POST", json.dumps(state).encode(), "application/json"):
-            pass
-        with self.request("/api/state") as response:
-            self.assertEqual(json.load(response), state)
+        for decision in ("fix", "post", "consider", "dismiss"):
+            with self.subTest(decision=decision):
+                state["items"]["1"] = {"decision": decision, "note": "反映する点\n補足"}
+                with self.request("/api/state", "POST", json.dumps(state).encode(), "application/json") as response:
+                    self.assertEqual(response.status, 204)
+                with self.request("/api/state") as response:
+                    self.assertEqual(json.load(response), state)
         state["items"]["1"]["note"] = 1
         with self.assertRaises(HTTPError) as invalid:
             self.request("/api/state", "POST", json.dumps(state).encode(), "application/json")

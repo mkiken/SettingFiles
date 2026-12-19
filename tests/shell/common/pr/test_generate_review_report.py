@@ -263,6 +263,10 @@ FUNCTIONS
     def test_decision_controls_are_mutually_exclusive_and_clearable(self):
         html = mod.render(merged([item(1)]))
         self.assertIn("s.decision=input.checked?value:null", html)
+        self.assertIn('note.placeholder="対応メモ（任意）"', html)
+        self.assertIn('note.setAttribute("aria-label","対応メモ")', html)
+        self.assertIn('note.value=itemState(item.id).note||""', html)
+        self.assertIn("itemState(item.id).note=note.value", html)
         self.assertIn("input.checked=input.value===s.decision", html)
         self.assertIn("const counts={pending:DATA.items.length-done", html)
 
@@ -275,7 +279,7 @@ const assert = require('assert');
 for (const owner of ['other', 'self', 'unknown']) {
   const DATA = {ownership: owner};
   const DECISIONS = DECISION_SOURCE
-  let current = {decision: 'post'}, accepted = false, calls = 0;
+  let current = {decision: 'post', note: 'first line\nsecond line'}, accepted = false, calls = 0;
   const window = {confirm: () => { calls++; return accepted; }};
   const el = () => ({children: [], setAttribute(){}, prepend(x){this.input=x;}, appendChild(x){this.children.push(x);}});
   const document = {createElement: () => ({addEventListener(_, fn){this.change=fn;}, closest(){return {};}})};
@@ -292,6 +296,11 @@ for (const owner of ['other', 'self', 'unknown']) {
   if (owner === 'other') { accepted = true; fix.checked = true; fix.change(); assert.strictEqual(current.decision, 'fix'); }
   fix.checked = false; fix.change(); assert.strictEqual(current.decision, null);
   assert.strictEqual(calls, owner === 'other' ? 2 : 0);
+  for (const input of inputs) {
+    input.checked = true; input.change();
+    assert.strictEqual(current.decision, input.value);
+    assert.strictEqual(current.note, 'first line\nsecond line');
+  }
 }
 """.replace("DECISION_SOURCE", decisions).replace("DECISION_FUNCTION", decision_fn)
         subprocess.run(["node", "-e", script], check=True, env=sanitized_env(), capture_output=True, text=True)

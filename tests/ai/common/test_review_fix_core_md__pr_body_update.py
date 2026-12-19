@@ -7,6 +7,18 @@ CORE_PATH = REPO_ROOT / "ai/common/review_fix_core.md"
 
 
 class ReviewFixPrBodyUpdateTest(unittest.TestCase):
+    def test_selected_notes_reach_every_fix_flow(self):
+        content = CORE_PATH.read_text(encoding="utf-8")
+        for required in (
+            "including with explicit ids",
+            "regardless of the saved decision",
+            "show how it is addressed in the initial confirmation",
+            "Apply it in Inline Flow and PR Body Fix Flow",
+            "include it by item id in the group's designer `<CONSTRAINTS>`",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, content)
+
     def test_finish_offers_full_pr_body_flow_only_after_a_push(self):
         content = " ".join(CORE_PATH.read_text(encoding="utf-8").split())
         for required in (
