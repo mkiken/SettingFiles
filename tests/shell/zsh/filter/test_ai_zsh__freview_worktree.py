@@ -196,7 +196,6 @@ class FreviewWorktreeFixture:
             "  exit 0\n"
             "fi\n"
             "if [ \"$1\" = pr ] && [ \"$2\" = view ]; then\n"
-            "  [ \"${FREVIEW_GH_AUTHOR_FAIL:-}\" = 1 ] && exit 1\n"
             "  printf '%s\\n' \"${FREVIEW_PR_AUTHOR:-someone-else}\"\n"
             "  exit 0\n"
             "fi\n"
@@ -354,72 +353,28 @@ class FreviewWorktreeModeTest(FreviewWorktreeFixture, unittest.TestCase):
     def review_calls(self, name):
         return [c for c in self.calls() if c.startswith(f"REVIEW {name} ")]
 
-    def test_own_pr_launches_self_review_instead_of_review(self):
-        result, _ = self.run_freview(extra_env={"FREVIEW_PR_AUTHOR": "me", "FREVIEW_ME": "me"})
+    def test_launches_review_variant_as_is_and_leaves_self_switch_to_review_run(self):
+        # 自PRのself-review切替は_review_run側で行う。freviewは自PRでも元の関数名で起動し、確認もしない
+        for command, name in (("freview", "review"), ("freview-mx", "review-mx"),
+                              ("freview-subagents", "review-subagents")):
+            with self.subTest(command=command):
+                if self.log.exists():
+                    self.log.unlink()
+                result, _ = self.run_freview(command=command, extra_env={"FREVIEW_PR_AUTHOR": "me", "FREVIEW_ME": "me"})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                calls = self.review_calls(name)
+                self.assertEqual(len(calls), 1, self.calls())
+                self.assertIn(f"{name} 42 ", calls[0])
+                self.assertEqual(self.review_calls(f"self-{name}"), [], self.calls())
+                self.assertFalse([c for c in self.calls() if c.startswith("CONFIRM ")], self.calls())
+
+    def test_no_merge_stays_before_pr_number(self):
+        result, _ = self.run_freview(args="--no-merge")
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self_calls = self.review_calls("self-review")
-        self.assertEqual(len(self_calls), 1, self.calls())
-        self.assertIn("42", self_calls[0])
-        self.assertIn(f"AI_REVIEW_CWD={self.worktree}", self_calls[0])
-        self.assertEqual(self.review_calls("review"), [], self.calls())
-        self.assertFalse([c for c in self.calls() if c.startswith("CONFIRM ")], self.calls())
-
-    def test_others_pr_launches_review_without_confirm(self):
-        result, _ = self.run_freview(extra_env={"FREVIEW_PR_AUTHOR": "someone-else", "FREVIEW_ME": "me"})
-
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(self.review_calls("review")), 1, self.calls())
-        self.assertEqual(self.review_calls("self-review"), [], self.calls())
-        self.assertFalse([c for c in self.calls() if c.startswith("CONFIRM ")], self.calls())
-
-    def test_own_pr_with_subagents_launches_self_review_subagents(self):
-        result, _ = self.run_freview(
-            command="freview-subagents", extra_env={"FREVIEW_PR_AUTHOR": "me", "FREVIEW_ME": "me"}
-        )
-
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(self.review_calls("self-review-subagents")), 1, self.calls())
-        self.assertEqual(self.review_calls("review-subagents"), [], self.calls())
-
-    def test_own_pr_with_mx_launches_self_review_mx(self):
-        result, _ = self.run_freview(
-            command="freview-mx", extra_env={"FREVIEW_PR_AUTHOR": "me", "FREVIEW_ME": "me"}
-        )
-
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(self.review_calls("self-review-mx")), 1, self.calls())
-        self.assertEqual(self.review_calls("review-mx"), [], self.calls())
-
-    def test_own_pr_keeps_no_merge_before_pr_number(self):
-        result, _ = self.run_freview(
-            args="--no-merge", extra_env={"FREVIEW_PR_AUTHOR": "me", "FREVIEW_ME": "me"}
-        )
-
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self_calls = self.review_calls("self-review")
-        self.assertEqual(len(self_calls), 1, self.calls())
-        self.assertIn("self-review --no-merge 42 ", self_calls[0])
-
-    def test_author_lookup_failure_confirms_and_yes_launches_self_review(self):
-        result, _ = self.run_freview(
-            extra_env={"FREVIEW_GH_AUTHOR_FAIL": "1", "FREVIEW_CONFIRM_ANSWER": "yes"}
-        )
-
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len([c for c in self.calls() if c.startswith("CONFIRM ")]), 1, self.calls())
-        self.assertEqual(len(self.review_calls("self-review")), 1, self.calls())
-        self.assertEqual(self.review_calls("review"), [], self.calls())
-
-    def test_author_lookup_failure_confirms_and_no_launches_review(self):
-        result, _ = self.run_freview(
-            extra_env={"FREVIEW_GH_AUTHOR_FAIL": "1", "FREVIEW_CONFIRM_ANSWER": "no"}
-        )
-
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len([c for c in self.calls() if c.startswith("CONFIRM ")]), 1, self.calls())
-        self.assertEqual(len(self.review_calls("review")), 1, self.calls())
-        self.assertEqual(self.review_calls("self-review"), [], self.calls())
+        calls = self.review_calls("review")
+        self.assertEqual(len(calls), 1, self.calls())
+        self.assertIn("review --no-merge 42 ", calls[0])
 
     def test_pr_picker_runs_with_selected_repo_as_cwd(self):
         result, values = self.run_freview()
@@ -729,12 +684,6 @@ class FreviewTempWorktreeTest(FreviewWorktreeFixture, unittest.TestCase):
 
         self.assertEqual(values["__STATUS"], "0", result.stderr)
         self.assertIn(f"[TEMP_WORKTREE={self.new_worktree} TEMP_BRANCH=]", self.review_call())
-
-    def test_own_pr_launches_self_review_with_temp_worktree(self):
-        result, values = self.run_temp(extra_env={"FREVIEW_PR_AUTHOR": "me", "FREVIEW_ME": "me"})
-
-        self.assertEqual(values["__STATUS"], "0", result.stderr)
-        self.assertIn(f"TEMP_WORKTREE={self.new_worktree} ", self.review_call("self-review"))
 
     def test_temp_worktree_env_does_not_leak_into_calling_shell(self):
         result, values = self.run_temp()

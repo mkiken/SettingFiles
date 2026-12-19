@@ -757,6 +757,37 @@ _review_finalize() {
     fi
 }
 
+# 対象PRの作者がgh認証ユーザー本人ならself-review系、他人ならそのまま元の関数名を返す（stdout）。
+# self-reviewはAIがコード修正まで行うため、判定できない場合（gh失敗・空応答）は
+# 勝手に決めずユーザーへ確認する。confirmはプロンプトをstdoutへ出すため>&2へ逃がし、
+# stdoutは関数名のみにする（呼び出し側がコマンド置換で受ける）
+# 引数: worktree_path, pr_number, 元関数名(review/review-mx/review-subagents)
+_review_resolve_self_variant() {
+    local worktree_path="$1" pr_number="$2" func_name="$3"
+    local self_func="self-${func_name}"
+
+    local pr_author me
+    pr_author=$(builtin cd -q "$worktree_path" 2>/dev/null && gh pr view "$pr_number" --json author --jq .author.login 2>/dev/null)
+    me=$(builtin cd -q "$worktree_path" 2>/dev/null && gh api user --jq .login 2>/dev/null)
+
+    if [[ -z "$pr_author" || -z "$me" ]]; then
+        echo "PR作者またはログインユーザーを判定できません" >&2
+        if confirm "${self_func} で起動しますか？（No なら ${func_name}）" --no-cancel-msg >&2; then
+            print -r -- "$self_func"
+        else
+            print -r -- "$func_name"
+        fi
+        return 0
+    fi
+
+    if [[ "$pr_author" == "$me" ]]; then
+        echo "自分のPRのため ${self_func} で起動します" >&2
+        print -r -- "$self_func"
+    else
+        print -r -- "$func_name"
+    fi
+}
+
 # レビューの共通フロー: ランディレクトリ作成 → AI起動 → 完了待ち → review-merge
 # herdrではレビューごとに専用workspace(review-<ディレクトリ名>)を作り、完了待ち以降を
 # その初期タブ=orchestratorタブ(_review_watch)へ委譲して即return、
@@ -795,6 +826,13 @@ _review_run() {
 
     local pr_number review_prompt
     _ai_pr_review_resolve_args pr_number review_prompt "$@" || return 1
+
+    # 自分のPRならself-review系として扱う（review*とself-review*はAI関数が同一でvariantのみ異なる）
+    case "${variant}" in
+        review|review-mx|review-subagents)
+            variant=$(_review_resolve_self_variant "${AI_REVIEW_CWD:-${PWD}}" "${pr_number}" "${variant}") || return 1
+            ;;
+    esac
 
     local -a review_args=("${pr_number}")
     [[ -n "${review_prompt}" ]] && review_args+=("${review_prompt}")

@@ -9,11 +9,16 @@ from support import REPO_ROOT, sanitized_env
 AI_ZSH = REPO_ROOT / "shell" / "zsh" / "alias" / "ai" / "ai.zsh"
 
 
-def run_zsh(snippet):
+# 自PR判定は実ghを叩くため、判定自体を検証するテスト以外では元のvariantを返すスタブにする
+KEEP_VARIANT_STUB = '_review_resolve_self_variant() { print -r -- "$3"; }; '
+
+
+def run_zsh(snippet, real_self_variant=False):
     env = sanitized_env(AI_REVIEW_ORCHESTRATOR="claude")
     env.pop("AI_REVIEW_RUN_DIR", None)
+    stub = "" if real_self_variant else KEEP_VARIANT_STUB
     return subprocess.run(
-        ["zsh", "-c", f'SET="{REPO_ROOT}"; source "{AI_ZSH}"; {snippet}'],
+        ["zsh", "-c", f'SET="{REPO_ROOT}"; source "{AI_ZSH}"; {stub}{snippet}'],
         capture_output=True, text=True, env=env,
     )
 
@@ -1486,6 +1491,84 @@ class ReviewHandleWaitStatusTest(unittest.TestCase):
         result = self.run_handle(2)
         self.assertIn("rc=2", result.stdout)
         self.assertNotIn("CONFIRM:", result.stdout)
+
+    def run_self_variant(self, entry, run_dir, author="me", me="me", gh_fail=False,
+                         confirm_answer="no", cwd=None):
+        # ghは引数で出し分ける: 作者照会・ログイン照会・headRefOid取得。
+        # 判定関数はgh/confirmの出力をstdout外へ逃がすため、呼び出しとcwdはrun_dir内のcalls.logへ記録する
+        author_line = "return 1" if gh_fail else f"print -r -- {author}"
+        return run_zsh(f"""
+_ai_multiplexer_kind() {{ echo herdr; }}
+_review_launch_herdr() {{ print -r -- "LAUNCH:$2"; }}
+bash() {{ echo '{run_dir}'; }}
+confirm() {{ print -r -- "CONFIRM:$1" >> '{run_dir}/calls.log'; [[ {confirm_answer} == yes ]]; }}
+gh() {{
+    print -r -- "GH:$*:$PWD" >> '{run_dir}/calls.log'
+    case "$*" in
+        *author*) {author_line} ;;
+        "api user"*) print -r -- {me} ;;
+        *headRefOid*) print -r -- abc123 ;;
+    esac
+}}
+{f'AI_REVIEW_CWD="{cwd}"' if cwd else ''}
+{entry}
+""", real_self_variant=True)
+
+    @staticmethod
+    def calls_log(run_dir):
+        log = Path(run_dir) / "calls.log"
+        return log.read_text() if log.exists() else ""
+
+    def test_own_pr_switches_review_variants_to_self_review(self):
+        for entry, expected in (("review 123", "self-review"),
+                                ("review-mx 123", "self-review-mx"),
+                                ("review-subagents 123", "self-review-subagents")):
+            with self.subTest(entry=entry), tempfile.TemporaryDirectory() as run_dir:
+                result = self.run_self_variant(entry, run_dir)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"LAUNCH:{expected}\n", result.stdout)
+                self.assertIn(f"自分のPRのため {expected} で起動します", result.stderr)
+                self.assertEqual((Path(run_dir) / "self_fix").read_text().strip(), "abc123")
+                self.assertNotIn("CONFIRM:", self.calls_log(run_dir))
+
+    def test_others_pr_keeps_review_without_confirm_or_marker(self):
+        with tempfile.TemporaryDirectory() as run_dir:
+            result = self.run_self_variant("review 123", run_dir, author="someone-else")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("LAUNCH:review\n", result.stdout)
+            self.assertNotIn("CONFIRM:", self.calls_log(run_dir))
+            self.assertFalse((Path(run_dir) / "self_fix").exists())
+
+    def test_author_lookup_failure_asks_and_follows_answer(self):
+        for answer, expected in (("yes", "self-review"), ("no", "review")):
+            with self.subTest(answer=answer), tempfile.TemporaryDirectory() as run_dir:
+                result = self.run_self_variant("review 123", run_dir, gh_fail=True, confirm_answer=answer)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.calls_log(run_dir).count("CONFIRM:"), 1, self.calls_log(run_dir))
+                self.assertIn(f"LAUNCH:{expected}\n", result.stdout)
+
+    def test_self_review_skips_author_lookup(self):
+        with tempfile.TemporaryDirectory() as run_dir:
+            result = self.run_self_variant("self-review 123", run_dir, author="someone-else")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("LAUNCH:self-review\n", result.stdout)
+            self.assertNotIn("author", self.calls_log(run_dir))
+            self.assertNotIn("api user", self.calls_log(run_dir))
+
+    def test_own_pr_no_merge_switches_variant_without_marker(self):
+        with tempfile.TemporaryDirectory() as run_dir:
+            result = self.run_self_variant("review --no-merge 123", run_dir)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("LAUNCH:self-review\n", result.stdout)
+            self.assertFalse((Path(run_dir) / "self_fix").exists())
+
+    def test_author_lookup_runs_in_ai_review_cwd(self):
+        with tempfile.TemporaryDirectory() as run_dir, tempfile.TemporaryDirectory() as cwd:
+            result = self.run_self_variant("review 123", run_dir, cwd=cwd)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            author_calls = [l for l in self.calls_log(run_dir).splitlines() if "author" in l]
+            self.assertEqual(len(author_calls), 1, self.calls_log(run_dir))
+            self.assertTrue(author_calls[0].endswith(f":{cwd}"), author_calls)
 
 
 if __name__ == "__main__":
