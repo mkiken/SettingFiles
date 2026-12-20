@@ -61,7 +61,9 @@ comment. If the direct link is unavailable, say so and include the ID if known.
 ## Skip selection
 
 Before anything else, list items as `n. [thread|review-body|issue-comment]
-[path:line or -] @author (role, outdated, already-replied-by-me) [summary](<comment-url>)`. Ask
+[path:line or -] @author (role, outdated, already-replied-by-me) [summary](<comment-url>)`.
+Under each line, explain in 1–2 lines of plain Japanese what the comment claims:
+what is wrong, where, and what could happen. Ask
 which numbers to skip (none / numbers) via the platform's user-confirmation
 mechanism. Skipped items are untouched. Stop if none remain.
 
@@ -88,7 +90,11 @@ Edit nothing.
 
 ## Per-item loop
 
-Strictly serial, in list order. For each item present the analysis, planned
+Strictly serial, in list order. Whenever you ask the user about an item
+(including `needs-user-decision`), first restate the original comment so it
+stands on its own: kind, path:line, author, and the claim explained in plain
+Japanese, defining jargon and not assuming the user read the comment. Quote
+the source text verbatim only on request. Then present the analysis, planned
 diff, test conditions and a commit message following the repository convention,
 then ask 承認 / 修正依頼 / スキップ. For `needs-user-decision`, show competing
 options with evidence and ask first. Only after approval: implement; pin changed

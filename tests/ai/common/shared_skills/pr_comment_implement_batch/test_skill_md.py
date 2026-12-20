@@ -63,6 +63,15 @@ class PrCommentImplementBatchContractTest(unittest.TestCase):
         self.assertIn("`html_url` for an issue comment", text)
         self.assertIn("If the direct link is unavailable, say so", text)
 
+    def test_confirmation_restates_original_comment(self):
+        text = (SKILL / "SKILL.md").read_text()
+        skip = " ".join(text.split("## Skip selection\n", 1)[1].split("## Choose flow", 1)[0].split())
+        self.assertIn("plain Japanese what the comment claims", skip)
+        loop = " ".join(text.split("## Per-item loop\n", 1)[1].split("## Finalize", 1)[0].split())
+        for rule in ("restate the original comment", "plain Japanese", "not assuming the user read the comment"):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, loop)
+
     def test_referenced_sections_still_exist(self):
         self.assertIn("Decide whether the comment should be acted on", ANALYSIS.read_text())
         finalization = FINALIZATION.read_text()
