@@ -116,7 +116,9 @@ class CommitConfirmationContractTest(unittest.TestCase):
         rule = content.split("## Reuse approved implementation decisions\n", 1)[1]
         rule = rule.split("\n## Post-Implementation Workflow", 1)[0]
         for requirement in (
-            "approval of a Plan Mode plan or of the actual repair design",
+            "explicit user approval of the implementation approach",
+            "an approach the AI presented in conversation",
+            "A request alone, with no presented approach the user confirmed, is not approval",
             "Item selection, workflow choice",
             "Compare the final task diff",
             "verify that required checks passed",
@@ -130,6 +132,13 @@ class CommitConfirmationContractTest(unittest.TestCase):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, rule)
         self.assertIn("then commit and push through the existing workflow", rule)
+
+    def test_conversation_approval_records_git_targets_before_editing(self):
+        content = (REPO_ROOT / "ai/common/prompt_base.md").read_text()
+        self.assertIn(
+            "one presented in conversation), load `task-completion` before editing",
+            content,
+        )
 
     def test_commit_choice_displays_resolved_push_destination(self):
         choice = self.workflow.split("For Claude and Gemini, present exactly:", 1)[0]
