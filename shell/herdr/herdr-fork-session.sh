@@ -33,10 +33,17 @@ case "$agent" in
   claude) args=(--resume "$session_id" --fork-session) ;;
 esac
 
-name=$(/usr/bin/uuidgen | tr '[:upper:]' '[:lower:]')
-split=$("$herdr_bin" pane split --pane "$source_pane" --direction right --cwd "$cwd" --no-focus)
+script_path=$(/bin/realpath "${BASH_SOURCE[0]}")
+source "${script_path%/*}/herdr_wait_shell_ready.sh"
+printf -v command '%q ' command "$agent" "${args[@]}"
+launch_dir=$(_herdr_stage_launch "$command")
+trap '_herdr_cleanup_launch "$launch_dir"' EXIT
+
+printf 'Starting %s fork in the right pane…\n' "$agent"
+split=$("$herdr_bin" pane split --pane "$source_pane" --direction right --cwd "$cwd" --focus \
+  --env "SETTINGFILES_HERDR_LAUNCH=$launch_dir")
 new_pane=$(jq -er '.result.pane.pane_id | select(type == "string" and length > 0)' <<<"$split") ||
   fail 'Could not read the new pane ID.'
 
-"$herdr_bin" agent start "fork-${name:0:23}" --kind "$agent" --pane "$new_pane" -- "${args[@]}"
-"$herdr_bin" agent focus "$new_pane"
+_herdr_wait_shell_ready "$new_pane" >/dev/null
+_herdr_send_launch "$new_pane" "$launch_dir" 'AI conversation fork'

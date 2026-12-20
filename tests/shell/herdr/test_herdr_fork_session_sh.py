@@ -1,4 +1,5 @@
 import json
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -13,23 +14,35 @@ STUB = """#!/usr/bin/env python3
 import json
 import os
 import sys
+from pathlib import Path
 
 args = sys.argv[1:]
-with open(os.environ["CALLS"], "a") as log:
+calls_path = Path(os.environ["CALLS"])
+calls = [json.loads(line) for line in calls_path.read_text().splitlines()] if calls_path.exists() else []
+with calls_path.open("a") as log:
     log.write(json.dumps(args) + "\\n")
 if args[:2] == ["pane", "get"]:
     print(os.environ["PANE"])
 elif args[:2] == ["pane", "split"]:
     print('{"result":{"pane":{"pane_id":"w1:p2"}}}')
-elif args[:2] == ["agent", "start"]:
-    sys.exit(int(os.environ["START_STATUS"]))
-elif args[:2] != ["agent", "focus"]:
+elif args[:2] == ["pane", "wait-output"]:
+    if not any(call[:2] == args[:2] for call in calls):
+        sys.exit(1)
+elif args[:2] == ["pane", "run"] and args[-1] == "_herdr_receive_launch":
+    if os.environ["DROP_LAUNCH"] == "1" or calls.count(args) == 0:
+        sys.exit(0)
+    split = next(call for call in calls if call[:2] == ["pane", "split"])
+    launch_dir = Path(split[-1].split("=", 1)[1])
+    command = launch_dir / "command"
+    Path(os.environ["EXECUTED"]).write_text(command.read_text())
+    command.rename(launch_dir / "started")
+elif args[:2] not in (["pane", "run"], ["pane", "send-keys"]):
     sys.exit(99)
 """
 
 
 class TestHerdrForkSession(unittest.TestCase):
-    def run_fork(self, agent, session_id=SESSION_ID, start_status=0, cwd_exists=True):
+    def run_fork(self, agent, session_id=SESSION_ID, drop_launch=False, cwd_exists=True):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             stub = root / "fake-herdr"
@@ -50,8 +63,11 @@ class TestHerdrForkSession(unittest.TestCase):
             }
             calls_path = root / "calls"
             trace = root / "trap-trace"
+            symlink = root / SCRIPT.name
+            symlink.symlink_to(SCRIPT)
+            executed = root / "executed"
             result = subprocess.run(
-                [str(SCRIPT)],
+                [str(symlink)],
                 env=sanitized_env(
                     PATH=f"{root}:/usr/bin:/bin",
                     HERDR_BIN_PATH=str(stub),
@@ -59,32 +75,44 @@ class TestHerdrForkSession(unittest.TestCase):
                     CALLS=str(calls_path),
                     TRAP_TRACE=str(trace),
                     PANE=json.dumps({"result": {"pane": pane}}),
-                    START_STATUS=str(start_status),
+                    TMPDIR=str(root),
+                    EXECUTED=str(executed),
+                    DROP_LAUNCH=str(int(drop_launch)),
+                    AI_REVIEW_POLL_COUNT="1",
+                    AI_REVIEW_POLL_INTERVAL="0",
                 ),
                 capture_output=True,
                 text=True,
                 timeout=10,
             )
             self.assertFalse(trace.exists())
-            return result, [json.loads(line) for line in calls_path.read_text().splitlines()], str(cwd)
+            self.assertEqual(list(root.glob("herdr-launch.*")), [])
+            calls = [json.loads(line) for line in calls_path.read_text().splitlines()]
+            return result, calls, str(cwd), shlex.split(executed.read_text()) if executed.exists() else []
 
-    def test_forks_the_active_session_and_focuses_the_new_pane(self):
+    def test_forks_after_shell_is_ready_and_retries_dropped_input(self):
         for agent, args in {
             "codex": ["fork", SESSION_ID],
             "claude": ["--resume", SESSION_ID, "--fork-session"],
         }.items():
             with self.subTest(agent=agent):
-                result, calls, cwd = self.run_fork(agent)
+                result, calls, cwd, executed = self.run_fork(agent)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                get, split, start, focus = calls
+                get, split, *launch = calls
                 self.assertEqual(get, ["pane", "get", "w1:p1"])
                 self.assertEqual(
-                    split, ["pane", "split", "--pane", "w1:p1", "--direction", "right",
-                            "--cwd", cwd, "--no-focus"]
+                    split[:-1], ["pane", "split", "--pane", "w1:p1", "--direction", "right",
+                                 "--cwd", cwd, "--focus", "--env"]
                 )
-                self.assertEqual(start[:2], ["agent", "start"])
-                self.assertEqual(start[3:], ["--kind", agent, "--pane", "w1:p2", "--", *args])
-                self.assertEqual(focus, ["agent", "focus", "w1:p2"])
+                self.assertTrue(split[-1].startswith("SETTINGFILES_HERDR_LAUNCH="))
+                self.assertEqual([call[:2] for call in launch], [
+                    ["pane", "run"], ["pane", "wait-output"],
+                    ["pane", "run"], ["pane", "wait-output"], ["pane", "send-keys"],
+                    ["pane", "run"], ["pane", "send-keys"], ["pane", "run"],
+                ])
+                self.assertEqual(launch[-3], ["pane", "run", "w1:p2", "_herdr_receive_launch"])
+                self.assertEqual(launch[-1], launch[-3])
+                self.assertEqual(executed, ["command", agent, *args])
 
     def test_rejects_unsupported_agent_missing_or_invalid_id_and_unavailable_cwd(self):
         for agent, session_id, cwd_exists in [
@@ -94,13 +122,15 @@ class TestHerdrForkSession(unittest.TestCase):
             ("claude", SESSION_ID, False),
         ]:
             with self.subTest(agent=agent, session_id=session_id, cwd_exists=cwd_exists):
-                result, calls, _ = self.run_fork(agent, session_id, cwd_exists=cwd_exists)
+                result, calls, _, _ = self.run_fork(agent, session_id, cwd_exists=cwd_exists)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("AI conversation fork:", result.stderr)
                 self.assertEqual(calls, [["pane", "get", "w1:p1"]])
 
-    def test_start_failure_leaves_new_pane_without_focusing_it(self):
-        result, calls, _ = self.run_fork("codex", start_status=7)
-        self.assertEqual(result.returncode, 7, result.stderr)
-        self.assertEqual([call[:2] for call in calls],
-                         [["pane", "get"], ["pane", "split"], ["agent", "start"]])
+    def test_missing_execution_marker_fails_and_leaves_the_new_pane_open(self):
+        result, calls, _, executed = self.run_fork("codex", drop_launch=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("AI conversation fork:", result.stderr)
+        self.assertEqual(calls.count(["pane", "run", "w1:p2", "_herdr_receive_launch"]), 3)
+        self.assertNotIn(["pane", "close"], [call[:2] for call in calls])
+        self.assertEqual(executed, [])

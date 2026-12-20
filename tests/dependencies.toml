@@ -76,14 +76,13 @@
   "tests/ai/common/test_prompt_base_md__ai_pr_effort_policy.py",
 ]
 
-# herdr_wait_shell_ready.sh は ai.zsh と herdr-split-snapshot-pane.sh から source される
-# 共有関数で、テストはその両呼び出し元側にある。helper 単体をパスに渡すと
-# tests/shell/herdr/test_herdr_wait_shell_ready_sh.py を探して0件になるため明示する。
+# herdr_wait_shell_ready.sh の共有関数は呼び出し元のテストで検証する。
 "shell/herdr/herdr_wait_shell_ready.sh" = [
   "tests/shell/zsh/alias/ai/test_ai_zsh__herdr_run_in_new_tab.py",
   "tests/shell/herdr/test_herdr_split_snapshot_pane_sh.py",
   "tests/shell/herdr/test_herdr_ai_launch_sh.py",
   "tests/shell/herdr/test_herdr_compose_split_sh.py",
+  "tests/shell/herdr/test_herdr_fork_session_sh.py",
 ]
 
 # config-audit のアダプタ3種は orchestrator_core.md との契約テストで検証される
