@@ -122,22 +122,40 @@ source "{AI_FILTER}"
 _ai_multiplexer_kind() {{ print herdr; }}
 _ai_pci_route() {{ printf '%s\\n' "$@"; }}
 cd "{self.root}"
-_ai_review_post_route _impl './run with spaces' '1,3'
+_ai_review_run_route _impl './run with spaces' '1,3'
 '''
         result = subprocess.run(["/bin/zsh", "-fc", script], env=sanitized_env(), capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines(), ["_ai_review_post_dispatch", "https://github.com/owner/repo/pull/7", "_impl", str(run), "1,3"])
+        self.assertEqual(result.stdout.splitlines(), ["_ai_review_run_dispatch", "https://github.com/owner/repo/pull/7", "_impl", str(run), "1,3"])
 
     def test_review_post_missing_metadata_stops(self):
         script = f'''
 source "{AI_FILTER}"
 _ai_multiplexer_kind() {{ print herdr; }}
 _impl() {{ print launched; }}
-_ai_review_post_route _impl ./missing
+_ai_review_run_route _impl ./missing
 '''
         result = subprocess.run(["/bin/zsh", "-fc", script], env=sanitized_env(), capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("launched", result.stdout)
+
+    def test_review_aliases_route_through_run_route(self):
+        cases = [
+            ("shell/common/alias/claude.sh", "cl-review-consider"),
+            ("shell/common/alias/claude.sh", "cl-review-fix"),
+            ("shell/zsh/alias/ai/codex.zsh", "cx-review-consider"),
+            ("shell/zsh/alias/ai/codex.zsh", "cx-review-fix"),
+        ]
+        for rel, alias in cases:
+            with self.subTest(alias=alias):
+                script = f'''
+source "{REPO_ROOT / rel}"
+_ai_review_run_route() {{ printf '%s\\n' "$@"; }}
+{alias} './run dir' 1
+'''
+                result = subprocess.run(["/bin/zsh", "-fc", script], env=sanitized_env(), capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.splitlines(), [f"_{alias}", "./run dir", "1"])
 
     def test_non_url_argument_runs_in_place(self):
         result, calls = self.run_route("just text")

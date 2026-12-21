@@ -144,8 +144,8 @@ cl-review-merge() {
 }
 
 cl-review-post() {
-    if typeset -f _ai_review_post_route >/dev/null; then
-        _ai_review_post_route _cl-review-post "$@"
+    if typeset -f _ai_review_run_route >/dev/null; then
+        _ai_review_run_route _cl-review-post "$@"
     else
         _cl-review-post "$@"
     fi
@@ -156,10 +156,26 @@ _cl-review-post() {
 }
 
 cl-review-fix() {
+    if typeset -f _ai_review_run_route >/dev/null; then
+        _ai_review_run_route _cl-review-fix "$@"
+    else
+        _cl-review-fix "$@"
+    fi
+}
+
+_cl-review-fix() {
     clp "/review-fix $*"
 }
 
 cl-review-consider() {
+    if typeset -f _ai_review_run_route >/dev/null; then
+        _ai_review_run_route _cl-review-consider "$@"
+    else
+        _cl-review-consider "$@"
+    fi
+}
+
+_cl-review-consider() {
     cls "/review-consider $*"
 }
 

@@ -615,13 +615,14 @@ _ai_pci_route() {
     _herdr_run_in_named_workspace "${worktree_path:t}" "$worktree_path" "$label" "$command" 1
 }
 
-_ai_review_post_dispatch() {
+_ai_review_run_dispatch() {
     shift
     local impl="$1"; shift
     "$impl" "$@"
 }
 
-_ai_review_post_route() {
+# レビューrun_dirを受け取るエイリアスを、merged.jsonのPRのworktreeタブで実行する
+_ai_review_run_route() {
     local impl="$1"; shift
     if [[ "$(_ai_multiplexer_kind)" != "herdr" ]]; then
         "$impl" "$@"
@@ -641,7 +642,7 @@ _ai_review_post_route() {
                 return 1
             fi
             args[i]="$run_dir"
-            _ai_pci_route _ai_review_post_dispatch "$pr_url" "$impl" "${args[@]}"
+            _ai_pci_route _ai_review_run_dispatch "$pr_url" "$impl" "${args[@]}"
             return $?
         fi
     done
