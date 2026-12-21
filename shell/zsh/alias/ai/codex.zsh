@@ -167,7 +167,7 @@ cx-review-post() {
 }
 
 _cx-review-post() {
-    cxs --dangerously-bypass-approvals-and-sandbox "\$review-post $*"
+    cxt -c 'model_reasoning_effort="medium"' --dangerously-bypass-approvals-and-sandbox "\$review-post $*"
 }
 
 cx-review-fix() {

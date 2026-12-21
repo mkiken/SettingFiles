@@ -79,7 +79,7 @@ cx() {{
                     "--dangerously-bypass-approvals-and-sandbox", "$review-merge run with spaces",
                 ])
 
-    def test_review_post_selects_sol_and_passes_skill_arguments(self):
+    def test_review_post_selects_terra_medium_and_passes_skill_arguments(self):
         for arguments, suffix in (
             ("", ""),
             ("'run with spaces' '1,3'", "run with spaces 1,3"),
@@ -90,7 +90,7 @@ cx() {{
                 self.assertEqual(
                     json.loads(result.stdout),
                     [
-                        "--model", "gpt-6.2-sol",
+                        "--model", "gpt-6.1-terra", "-c", 'model_reasoning_effort="medium"',
                         "--dangerously-bypass-approvals-and-sandbox",
                         f"$review-post {suffix}",
                     ],
@@ -106,11 +106,6 @@ cx() {{
                 "cx-pr-body 'two words'",
                 ["--dangerously-bypass-approvals-and-sandbox"],
                 "$pr-body PR #123 のbodyを生成して two words",
-            ),
-            (
-                "cx-review-post 'run with spaces' '1,3'",
-                ["--dangerously-bypass-approvals-and-sandbox"],
-                "$review-post run with spaces 1,3",
             ),
             (
                 "_cx-pr-comment-implement 'https://github.com/acme/widget/pull/42#discussion_r123' 'two words'",
