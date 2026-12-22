@@ -37,7 +37,8 @@ Use an absolute path when standard behavior matters; verify non-obvious paths wi
 
 When declaring shell variables, avoid zsh special parameters such as `status` and `path`; use task-specific names such as `test_exit`.
 
-- `-i` aliases (`cp`, `mv`) silently fail non-interactively when overwriting; use `/bin/cp` or `/bin/mv`.
+- `-i` aliases (`cp`, `mv`) can hang on the overwrite prompt or silently skip non-interactively; use `/bin/cp` or `/bin/mv`.
+- Before a command that may run long, estimate its duration. Run it in the background or with a timeout close to that estimate; when it exceeds the estimate, check its output and processes for a hang (prompt waiting, lock, no progress) before waiting further.
 - `rm` and `/bin/rm` fail permission-denied; always use `trash`. `trash` rejects rm-style flags (`-r`, `-f`, `-rf`); pass targets without flags.
 - `eza` hard-errors on GNU/BSD `ls` flags (e.g. `-t`: its `--time <FIELD>` expects a named value); use `/bin/ls` when a flag's meaning must match traditional `ls`.
 
