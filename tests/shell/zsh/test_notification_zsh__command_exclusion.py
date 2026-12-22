@@ -36,6 +36,10 @@ _notification_is_excluded_command {shlex.quote(command)}
         # Herdr の新規ペインで AI などを起動する内部関数で、終了まで長く動くため通知対象にしない
         self.assertTrue(self.is_excluded("_herdr_receive_launch"))
 
+    def test_ais_resume_receiver_is_excluded(self):
+        # AI セッション終了時の内部関数の完了通知を抑止する
+        self.assertTrue(self.is_excluded("_ais_resume_from_tab"))
+
     def test_ordinary_command_is_not_excluded(self):
         self.assertFalse(self.is_excluded("make build"))
 

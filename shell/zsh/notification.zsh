@@ -2,6 +2,7 @@
 
 # 通知を無効化するコマンドのリスト
 export NOTIFY_COMMAND_EXCLUDE=(
+  _ais_resume_from_tab
   _herdr_receive_launch
   ais
   ccexp
