@@ -32,6 +32,10 @@ _notification_is_excluded_command {shlex.quote(command)}
             with self.subTest(command=command):
                 self.assertTrue(self.is_excluded(command))
 
+    def test_herdr_launch_receiver_is_excluded(self):
+        # Herdr の新規ペインで AI などを起動する内部関数で、終了まで長く動くため通知対象にしない
+        self.assertTrue(self.is_excluded("_herdr_receive_launch"))
+
     def test_ordinary_command_is_not_excluded(self):
         self.assertFalse(self.is_excluded("make build"))
 
