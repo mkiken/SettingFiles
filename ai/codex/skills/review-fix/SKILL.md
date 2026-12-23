@@ -36,7 +36,7 @@ Retain file-overlap serialization: waiting groups begin only after overlapping p
 
 Use **Confirm & Merge (serial)** with these three authored choices, in this order: `コミット & 親ブランチにマージ` / `コミットのみ` / `コミットしない`, mapping to `commit_merge`, `commit_only`, `no_commit`. This considered-entry exception deliberately defers push; never offer or execute per-group push. Follow worktree-task's staging, commit, clean-parent, merge/conflict and independent cleanup checks. Apply source-repository commit/fetch gates. Local merges may proceed while other investigations and implementations run. After each verified merge, atomically update expected_parent_oid and fix outcomes, then reconsider waiting groups. Resume skips recorded completed outcomes; do not reset or reimplement them automatically.
 
-Return control to review-consider between transitions so it can process new research completions and user decisions. The same parent alone writes state, commits and merges, with one confirmation and one merge active at a time. Defer **Finish**, **Temp worktree cleanup**, final integrated tests, the single final push confirmation and PR body update to review-consider; its final push uses worktree-task by reference. No intermediate remote-head update is authorized.
+Use review-consider's **Progress line** instead of the one below; `selected_ids` grows with each approval here and is not the total. Return control to review-consider between transitions so it can process new research completions and user decisions. The same parent alone writes state, commits and merges, with one confirmation and one merge active at a time. Defer **Finish**, **Temp worktree cleanup**, final integrated tests, the single final push confirmation and PR body update to review-consider; its final push uses worktree-task by reference. No intermediate remote-head update is authorized.
 
 ## Item Selection
 
@@ -113,11 +113,23 @@ Item status stays `pending|fixed|skipped|rejected` — review-merge's carryover 
 
 `files` is copied from the design file's `## Files to edit` once the design completes. `merge_action` is `commit_merge_push|commit_merge|commit_only|no_commit|null`. Inline Flow's single implicit group needs no `groups` entry, no `worktree`, and no base fields — write `schema_version: 2`, `run_dir`, `selected_ids`, and `items`.
 
+## Progress line
+
+In Subagent Flow, show `【進捗】判断 5/12・完了 3/12（今回: 項目7）` as the first line of the `question` text in every group confirmation (design, commit, conflict), and again when reporting that a group was just decided or completed. Omit it from other updates such as a finished design or implementation.
+
+Recount from the state files each time, after saving any transition; never increment from memory. Count items, not groups, and list every item of the current group (`今回: 項目3, 5`):
+
+- Denominator: all `selected_ids`, including items finished before a resume.
+- 判断: items whose group is past design confirmation, i.e. any status except `designing` and `designed`. A group sent back to design no longer counts.
+- 完了: items `fixed`, `skipped` or `rejected`.
+
+Inline Flow has no per-item decision and writes state only at the end: after each item is fixed or skipped, report `【進捗】完了 3/12（今回: 項目7）` counted from this session's outcomes. PR Body Fix Flow shows no progress line.
+
 ## Inline Flow
 
 For ordinary review-fix, record Git targets before edits using task-completion’s **Reuse approved implementation decisions**. In Subagent Flow, record them in **Setup**, for the calling branch.
 
-1. Fix the items one by one. For each item: read the file and enough surrounding context, use every source's detail text as guidance, apply the fix. If the finding looks wrong, already fixed, or the fix is genuinely ambiguous, skip it and record the reason — never guess.
+1. Fix the items one by one. For each item: read the file and enough surrounding context, use every source's detail text as guidance, apply the fix. If the finding looks wrong, already fixed, or the fix is genuinely ambiguous, skip it and record the reason — never guess. Report the **Progress line** after each item.
 2. After all items, run the repository's relevant tests (follow the project's documented test command).
 3. Write `<RUN_DIR>/fix/fix_state.json` per the schema above with the final per-item outcomes (terminal statuses only) — the next merge run reads it for carryover.
 4. Final summary in Japanese: per item — 修正済み (what changed, files touched) or スキップ (why); then `git diff --stat` output. Leave Git finalization to the session's normal workflow. Pass along the explicitly approved fix design when available, with the final diff and verification. Selecting items or Inline Flow alone does not approve the design.
@@ -152,7 +164,7 @@ Spawn one design subagent per group, all in parallel (the adapter defines the la
 
 ### Rolling Confirmation
 
-As each design completes — do not wait for the rest — set the group `designed`, read the design file's `## Files to edit` yourself, record it as the group's `files`, and present the returned summary plus that file list to the user: approve / request changes / skip. Request changes → back to `designing`; respawn the designer with the feedback in the payload. Skip → group and its items `skipped` with reason. Approve → the overlap check below.
+As each design completes — do not wait for the rest — set the group `designed`, read the design file's `## Files to edit` yourself, record it as the group's `files`, and present the **Progress line**, the returned summary and that file list to the user: approve / request changes / skip. Request changes → back to `designing`; respawn the designer with the feedback in the payload. Skip → group and its items `skipped` with reason. Approve → the overlap check below.
 
 ### Worktree Implementation (parallel)
 
@@ -165,7 +177,7 @@ Implementer payload: <RUN_DIR>, group id, design file path, <WORKTREE_PATH>. Whe
 
 ### Confirm & Merge (serial)
 
-Handle finished groups in completion order, one at a time — never overlap two groups' commit/merge sequences, and never start the next before the current one reaches a terminal state.
+Begin each confirmation with the **Progress line** and report it again once the group is terminal. Handle finished groups in completion order, one at a time — never overlap two groups' commit/merge sequences, and never start the next before the current one reaches a terminal state.
 
 For ordinary review-fix, compare this group's final diff with the exact design the user approved in **Rolling Confirmation**, then apply task-completion's **Reuse approved implementation decisions** via worktree-task's *Confirm and create the commit*. If approval cannot be reused, ask the four existing choices. For the incremental considered entry, use its three choices and deferred push rule above.
 

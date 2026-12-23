@@ -105,6 +105,22 @@ class ReviewConsiderContractTest(unittest.TestCase):
         for rule in ("restate the original finding", "plain Japanese"):
             self.assertIn(rule, skill)
 
+    def test_progress_line_is_recounted_for_each_item(self):
+        line = "`【進捗】判断 5/12・完了 3/12（今回: 項目7）`"
+        skill = (SKILL / "SKILL.md").read_text()
+        fix = (REPO_ROOT / "ai/common/review_fix_core.md").read_text()
+        for name, text in (("review-consider", skill), ("review-fix", fix)):
+            with self.subTest(skill=name):
+                self.assertIn("## Progress line", text)
+                section = text.split("## Progress line\n", 1)[1].split("\n## ", 1)[0]
+                for rule in (line, "first line of the `question` text", "Recount from the state files"):
+                    self.assertIn(rule, section)
+        self.assertIn("begin the question with the **Progress line**", skill)
+        self.assertIn("Count items, not groups", fix)
+        self.assertIn("`【進捗】完了 3/12（今回: 項目7）`", fix)
+        incremental = fix.split("## Incremental considered fixes", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("Use review-consider's **Progress line**", incremental)
+
     def test_others_pr_excludes_fix_by_default(self):
         skill = (SKILL / "SKILL.md").read_text()
         for rule in (

@@ -21,7 +21,7 @@ At startup require an attached calling branch whose HEAD equals the reviewed PR 
 
 Launch one research subagent per pending item: Claude uses its available general-purpose agent tool; Codex uses `spawn_agent` with the default role and `fork_turns: "none"` so research does not inherit the full conversation. Pass only the absolute role path, repository path, RUN_DIR, item id, note, ownership (`own` or `others`), reviewed head OID and output path `consider/item-<id>.md`. Use available child slots, filling them as tasks finish; approved implementations share those slots with remaining research. Do not make workers spawn more agents. If the runtime cannot expose individual completions, process each completed wave without claiming live completion order. If delegation is unavailable, report the limitation instead of silently researching everything in the parent.
 
-Handle results in completion order. Whenever you ask the user about an item, first restate the original finding from merged.json so it stands on its own: item id, `area`/`summary`, file and line, and each source's claim explained in plain Japanese — what is wrong, where, and what could happen — defining jargon and not assuming the user understood the original. Quote the source text verbatim only on request. Read only the completed item's detail, verify its evidence against the snapshot, and present validity, alternatives, recommended action, policy and impact; for fixes include files and test conditions with expected outcomes, and for posts show the exact full proposed finding body. Ask for missing information and do not rush agreement. Only one user confirmation may be pending. While discussing one item, other research and implementation may continue. Never dump every worker's detailed report into the conversation.
+Handle results in completion order. Whenever you ask the user about an item, begin the question with the **Progress line**, then restate the original finding from merged.json so it stands on its own: item id, `area`/`summary`, file and line, and each source's claim explained in plain Japanese — what is wrong, where, and what could happen — defining jargon and not assuming the user understood the original. Quote the source text verbatim only on request. Read only the completed item's detail, verify its evidence against the snapshot, and present validity, alternatives, recommended action, policy and impact; for fixes include files and test conditions with expected outcomes, and for posts show the exact full proposed finding body. Ask for missing information and do not rush agreement. Only one user confirmation may be pending. While discussing one item, other research and implementation may continue. Never dump every worker's detailed report into the conversation.
 
 Record reasoning and policy as `draft`. Obtain explicit per-item approval of the final action (`fix`, `post`, or `dismiss`), policy, and exact posting text when applicable. Set `approved` only after that confirmation. A changed action, policy or posting text returns the item to `draft` until confirmed again. Previously approved items without action need that decision before execution. A fix approval immediately feeds its design to **Incremental considered fixes**, even for one item; do not wait for all research. Post approvals queue for one final posting pass; dismiss approvals need no implementation. A failed worker leaves its item unresolved with the failure reported, never implicitly approved.
 
@@ -44,6 +44,16 @@ Write `consider/consider_state.json` with this shape, retaining other items:
 ```
 
 `head_ref_oid` stays the review-time head (carryover matches it against merged.json); `checked_head_oid` is optional and advances only through **Head drift**. `status` is `draft` or `approved`; `rationale` and `policy` are strings; `post_body` is null or the agreed finding body string, without attribution or carryover suffixes. `action` is optional for backward compatibility and is null or `fix`, `post`, `dismiss`; a missing action is unresolved for execution. Preserve existing items and validate the complete JSON before atomic replacement.
+
+## Progress line
+
+Show `【進捗】判断 5/12・完了 3/12（今回: 項目7）` as the first line of the `question` text in every item confirmation, including review-fix's design, commit and conflict confirmations run for this workflow, and again when reporting that an item was just decided or completed. Omit it from other updates such as finished research.
+
+Recount from the state files each time, after saving any transition; never increment from memory:
+
+- Denominator: all items selected as `consider`, including those finished before a resume.
+- 判断: items `approved` with a non-null `action` in consider_state. An item returned to `draft` no longer counts.
+- 完了: decided items whose action finished — `fix`: item `fixed`, `skipped` or `rejected` in fix_state; `post`: `posted` or `skipped` in post_state; `dismiss`: on approval.
 
 ## Head drift
 
