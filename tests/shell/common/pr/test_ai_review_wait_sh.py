@@ -7,7 +7,7 @@ import time
 import unittest
 from pathlib import Path
 
-from support import REPO_ROOT
+from support import REPO_ROOT, sanitized_env
 SCRIPT = REPO_ROOT / "shell" / "common" / "pr" / "ai_review_wait.sh"
 
 # fake herdr: tab get は HERDR_ALIVE_TABS に載っているidのみ成功JSONを返す。
@@ -55,8 +55,7 @@ class AiReviewWaitTest(unittest.TestCase):
         self.run_dir = Path(self.tmp.name)
 
     def run_wait(self, *files, interval="0.05", timeout="1"):
-        env = dict(
-            os.environ,
+        env = sanitized_env(
             AI_REVIEW_WAIT_INTERVAL=interval,
             AI_REVIEW_WAIT_TIMEOUT=timeout,
         )
@@ -80,6 +79,17 @@ class AiReviewWaitTest(unittest.TestCase):
         result = self.run_wait("claude.md")
         self.assertEqual(result.returncode, 2)
         self.assertIn("タイムアウト", result.stderr)
+
+    def test_waits_until_staged_result_is_published(self):
+        staged = self.run_dir / ".claude.md.tmp"
+        staged.write_text("result", encoding="utf-8")
+        result = self.run_wait("claude.md", timeout="0")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("出力待ち", result.stderr)
+
+        staged.replace(self.run_dir / "claude.md")
+        result = self.run_wait("claude.md", timeout="0")
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_detects_file_created_during_wait(self):
         def create_later():

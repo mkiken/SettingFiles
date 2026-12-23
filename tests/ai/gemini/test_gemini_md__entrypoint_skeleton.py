@@ -55,7 +55,9 @@ class GeminiEntrypointSkeletonTest(unittest.TestCase):
         # 第3層（マージ側の側面防御）はこの書き出し指示に依存する。ここが消えると
         # 復旧失敗時にgemini.mdが生成されず、review-merge待ちが最大7200秒ブロックされる
         self.assertIn("AI_REVIEW_OUTPUT_FILE", self.gemini_md)
-        self.assertIn("write the failure to that path", self.gemini_md)
+        self.assertIn("publish the failure as the last operation", self.gemini_md)
+        self.assertIn("report the failure and finish any required follow-up first", self.gemini_md)
+        self.assertIn("atomically rename it", self.gemini_md)
 
     def test_slash_command_failsafe_condition_is_not_limited_to_bare_command(self):
         # 否定ピン: 旧文言「consists solely of a raw slash command」は自然文埋め込み

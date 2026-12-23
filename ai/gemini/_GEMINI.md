@@ -25,7 +25,7 @@ Recover once, and only once:
 2. Resolve every `!{cat <path>}` in that prompt by reading `<path>` yourself; `@{...}` likewise. These runtime includes do not fire on this path.
 3. If the toml is missing, unreadable, or steps 1-2 fail, stop. Report that command expansion failed and that recovery also failed. Do not attempt a second recovery, do not infer intent, and do not activate a skill as a substitute.
 
-If `AI_REVIEW_OUTPUT_FILE` is set and recovery failed, write the failure to that path before stopping, so the waiting merge side is unblocked rather than left polling.
+If recovery failed and `AI_REVIEW_OUTPUT_FILE` is set, report the failure and finish any required follow-up first. Apply the Cross-Repository Work rules after resolving the destination and any symlinks. The review launcher’s resolved `~/.cache/ai-review/` root needs no additional approval. For an authorized destination, publish the failure as the last operation to unblock the waiting merge. Under the launcher root, stage the full failure text in a same-directory temporary file, verify it, and atomically rename it to the final path. If publication fails, clean up the temporary file and report the write error.
 
 # Planning & Approval
 
