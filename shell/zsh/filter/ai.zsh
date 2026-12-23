@@ -274,6 +274,17 @@ _freview_worktree() {
         return 1
     fi
 
+    # 中止時に一時worktreeやcheckoutを残さないよう、同一コミットの再レビュー確認を先に済ませる。
+    # headを取得できないときは、確認も失敗の扱いも_review_runに任せる
+    local head_oid repeat_confirmed=""
+    if (( ! ${#no_merge_flag} )); then
+        head_oid=$(cdq "$repo_path" && gh pr view "$pr_number" --json headRefOid --jq .headRefOid 2>/dev/null)
+        if [[ -n "$head_oid" ]]; then
+            _review_confirm_repeat "$repo_path" "$pr_number" "$head_oid" || return $?
+            repeat_confirmed=1
+        fi
+    fi
+
     local worktree_path temp_worktree="" temp_branch=""
     worktree_path=$(_git_worktree_for_branch "$repo_path" "$head_branch")
     if [[ -n "$worktree_path" ]]; then
@@ -298,6 +309,7 @@ _freview_worktree() {
     # そのためPR番号は明示的に渡す（_fai-pr-review の自動解決前提は使えない）
     # 自分のPRならself-review系への切替は_review_runが行う
     AI_REVIEW_CWD="$worktree_path" AI_REVIEW_TEMP_WORKTREE="$temp_worktree" AI_REVIEW_TEMP_BRANCH="$temp_branch" \
+        AI_REVIEW_REPEAT_CONFIRMED="$repeat_confirmed" \
         "$func_name" "${no_merge_flag[@]}" "$pr_number" "$@"
 }
 

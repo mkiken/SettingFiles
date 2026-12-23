@@ -108,3 +108,14 @@ class SelfReviewContractTest(unittest.TestCase):
             "map each remaining finding to the verified path and lines",
         ):
             self.assertIn(contract, text)
+
+    def test_completion_is_recorded_only_after_successful_handoff(self):
+        text = " ".join((SKILL / "SKILL.md").read_text().split())
+        self.assertGreater(text.index("--mark-self-reviewed"),
+                           text.index("Invoke the existing `review-merge` skill"))
+        for contract in (
+            "Only after `review-merge` succeeds", "even when no issue was found",
+            "<RUN_DIR>/self_variant", "actually reviewed, not a newer head",
+            "Never record a stopped or failed run",
+        ):
+            self.assertIn(contract, text)

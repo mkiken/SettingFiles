@@ -1570,6 +1570,62 @@ gh() {{
             self.assertEqual(len(author_calls), 1, self.calls_log(run_dir))
             self.assertTrue(author_calls[0].endswith(f":{cwd}"), author_calls)
 
+    def run_repeat(self, entry, run_dir, record="abc123\tself-review\t2026-12-23 17:30",
+                   answer="no", author="me", env=""):
+        # run_dir作成と記録照会を区別し、停止時にrun_dirが作られないことも検証する
+        return run_zsh(f"""
+EXIT_CODE_SIGINT=130
+_ai_multiplexer_kind() {{ echo herdr; }}
+_review_launch_herdr() {{ print -r -- "LAUNCH:$2"; }}
+bash() {{
+    print -r -- "BASH:$*" >> '{run_dir}/calls.log'
+    if [[ "$2" == --self-reviewed ]]; then print -r -- '{record}'; else echo '{run_dir}'; fi
+}}
+confirm() {{ print -r -- "CONFIRM:$1" >> '{run_dir}/calls.log'; [[ {answer} == yes ]]; }}
+gh() {{
+    case "$*" in
+        *author*) print -r -- {author} ;;
+        "api user"*) print -r -- me ;;
+        *headRefOid*) print -r -- abc123 ;;
+    esac
+}}
+{env} {entry}
+""", real_self_variant=True)
+
+    def test_repeat_self_review_declined_stops_before_creating_run(self):
+        # 前回と同じ種類・違う種類のどちらでも確認する
+        for entry in ("review 123", "review-subagents 123", "self-review-mx 123"):
+            with self.subTest(entry=entry), tempfile.TemporaryDirectory() as run_dir:
+                result = self.run_repeat(entry, run_dir)
+                self.assertEqual(result.returncode, 130, result.stderr)
+                self.assertIn("self-review (2026-12-23 17:30)", result.stderr)
+                self.assertNotIn("LAUNCH:", result.stdout)
+                calls = self.calls_log(run_dir).splitlines()
+                self.assertEqual(sum(c.startswith("CONFIRM:") for c in calls), 1, calls)
+                bash_calls = [c for c in calls if c.startswith("BASH:")]
+                self.assertEqual(len(bash_calls), 1, calls)
+                self.assertIn("--self-reviewed 123 abc123", bash_calls[0])
+
+    def test_repeat_self_review_accepted_launches(self):
+        with tempfile.TemporaryDirectory() as run_dir:
+            result = self.run_repeat("review-subagents 123", run_dir, answer="yes")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("LAUNCH:self-review-subagents\n", result.stdout)
+            self.assertEqual((Path(run_dir) / "self_variant").read_text(), "self-review-subagents\n")
+
+    def test_repeat_check_does_not_ask_when_not_applicable(self):
+        for name, entry, options in (
+            ("no record", "review 123", {"record": ""}),
+            ("others PR", "review 123", {"author": "someone-else"}),
+            ("no merge", "review --no-merge 123", {}),
+            ("already confirmed", "review 123", {"env": "AI_REVIEW_REPEAT_CONFIRMED=1"}),
+        ):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as run_dir:
+                result = self.run_repeat(entry, run_dir, **options)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("LAUNCH:", result.stdout)
+                self.assertNotIn("CONFIRM:", self.calls_log(run_dir))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -215,3 +215,16 @@ If result writing, HTML generation, or server startup fails, report the new run
 path holding the cleanup record and the failure without claiming the
 HTML opened. Never commit or push implicitly to make the local repairs match
 GitHub; only "Confirm commit and push" may do so.
+
+Only after `review-merge` succeeds, record the completed review, even when no
+issue was found, so the launcher can ask before reviewing the same commit again:
+
+```bash
+bash ~/.config/ai-pr/bin/ai_review_run_dir.sh --mark-self-reviewed <PR_NUMBER> <SHA> <KIND>
+```
+
+Pass the commit actually reviewed, not a newer head created by repairs. With
+`--from-run`, use the SHA in `<RUN_DIR>/self_fix` and the kind in
+`<RUN_DIR>/self_variant` (`unknown` if that file is missing). Otherwise use the
+head recorded for the review stage and the invoked skill's name. Never record a
+stopped or failed run. If recording fails, report it; the review stays complete.

@@ -172,6 +172,46 @@ class AiReviewRunDirTest(unittest.TestCase):
         result = self.run_script()
         self.assertNotEqual(result.returncode, 0)
 
+    SHA_A = "a" * 40
+    SHA_B = "b" * 40
+
+    def test_self_reviewed_returns_only_records_of_the_same_commit(self):
+        for sha, kind in ((self.SHA_A, "self-review"), (self.SHA_B, "self-review"),
+                          (self.SHA_A, "self-review-subagents")):
+            result = self.run_script("--mark-self-reviewed", "123", sha, kind)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.run_script("--self-reviewed", "123", self.SHA_A)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [line.split("\t") for line in result.stdout.splitlines()]
+        self.assertEqual([row[:2] for row in rows],
+                         [[self.SHA_A, "self-review"], [self.SHA_A, "self-review-subagents"]])
+        for row in rows:
+            self.assertRegex(row[2], r"^\d{4}-\d\d-\d\d \d\d:\d\d$")
+
+    def test_self_reviewed_is_empty_success_without_matching_record(self):
+        for marked in (False, True):
+            with self.subTest(marked=marked):
+                if marked:
+                    self.run_script("--mark-self-reviewed", "123", self.SHA_B, "self-review")
+                result = self.run_script("--self-reviewed", "123", self.SHA_A)
+                self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+
+    def test_mark_self_reviewed_rejects_invalid_values_without_writing(self):
+        for args in (("abc123", "self-review"), (self.SHA_A, "self review"),
+                     (self.SHA_A, ""), (self.SHA_A + "\n", "self-review"), (self.SHA_A,)):
+            with self.subTest(args=args):
+                result = self.run_script("--mark-self-reviewed", "123", *args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertFalse(self.cache.exists())
+
+    def test_self_review_records_survive_run_pruning(self):
+        self.run_script("--mark-self-reviewed", "123", self.SHA_A, "self-review")
+        for i in range(7):
+            result = self.run_script("123", run_id=f"20260726-000{i}")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.trash_log.exists())
+        self.assertIn("self-review", self.run_script("--self-reviewed", "123", self.SHA_A).stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

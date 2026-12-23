@@ -3,6 +3,8 @@
 # 使い方:
 #   ai_review_run_dir.sh <pr_number> [--from-run <run_dir>]  新規ランを作成
 #   ai_review_run_dir.sh --latest <pr_number>   最新ランディレクトリの実体パスを出力(作成しない)
+#   ai_review_run_dir.sh --mark-self-reviewed <pr_number> <sha> <種類>  セルフレビュー完了を記録
+#   ai_review_run_dir.sh --self-reviewed <pr_number> <sha>  そのコミットの完了記録を出力(SHA, 種類, 日時のTSV)
 # 環境変数:
 #   AI_REVIEW_CACHE_ROOT  ベースディレクトリ(default: ~/.cache/ai-review)
 #   AI_REVIEW_RUN_ID      run-idの固定(テスト用。default: date +%Y%m%d-%H%M%S)
@@ -103,8 +105,34 @@ ai_review_create_run_dir() {
     printf '%s\n' "$run_dir"
 }
 
+# 記録はランの外(PRディレクトリ直下)に置き、古いランの整理で消えないようにする
+ai_review_mark_self_reviewed() {
+    local pr_number="$1" sha="$2" kind="$3" pr_dir
+    if [[ ! "$sha" =~ ^[0-9a-f]{40}$ || ! "$kind" =~ ^[a-z-]+$ ]]; then
+        echo "コミットSHAまたはレビュー種類が不正です: $sha $kind" >&2
+        return 2
+    fi
+    pr_dir=$(ai_review_pr_dir "$pr_number") || return 1
+    mkdir -p "$pr_dir" || return 1
+    printf '%s\t%s\t%s\n' "$sha" "$kind" "$(date '+%Y-%m-%d %H:%M')" >> "${pr_dir}/self_reviews.tsv"
+}
+
+ai_review_self_reviewed() {
+    local pr_dir
+    pr_dir=$(ai_review_pr_dir "$1") || return 1
+    [[ -f "${pr_dir}/self_reviews.tsv" ]] || return 0
+    awk -F '\t' -v sha="$2" '$1 == sha' "${pr_dir}/self_reviews.tsv"
+}
+
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
-    if [[ "${1:-}" == "--latest" ]]; then
+    if [[ "${1:-}" == "--mark-self-reviewed" && $# -eq 4 ]]; then
+        ai_review_mark_self_reviewed "$2" "$3" "$4"
+    elif [[ "${1:-}" == "--self-reviewed" && $# -eq 3 ]]; then
+        ai_review_self_reviewed "$2" "$3"
+    elif [[ "${1:-}" == --*self-reviewed ]]; then
+        echo "使い方: $0 --mark-self-reviewed <pr_number> <sha> <種類> | --self-reviewed <pr_number> <sha>" >&2
+        exit 2
+    elif [[ "${1:-}" == "--latest" ]]; then
         shift
         ai_review_latest_run_dir "${1:?PR番号が必要です}"
     else

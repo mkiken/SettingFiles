@@ -196,6 +196,7 @@ class FreviewWorktreeFixture:
             "  exit 0\n"
             "fi\n"
             "if [ \"$1\" = pr ] && [ \"$2\" = view ]; then\n"
+            "  case \"$*\" in *headRefOid*) printf '%s\\n' \"${FREVIEW_HEAD_OID:-}\"; exit 0 ;; esac\n"
             "  printf '%s\\n' \"${FREVIEW_PR_AUTHOR:-someone-else}\"\n"
             "  exit 0\n"
             "fi\n"
@@ -236,7 +237,7 @@ class FreviewWorktreeFixture:
                 fi
                 zoxide query --list | filter --height 40% --prompt "${{label_prefix:+$label_prefix }}repo> "
             }}
-            review() {{ printf 'REVIEW review %s (AI_REVIEW_CWD=%s) [TEMP_WORKTREE=%s TEMP_BRANCH=%s]\\n' "$*" "$AI_REVIEW_CWD" "$AI_REVIEW_TEMP_WORKTREE" "$AI_REVIEW_TEMP_BRANCH" >> "$FREVIEW_LOG"; }}
+            review() {{ printf 'REPEAT_CONFIRMED=%s\n' "${{AI_REVIEW_REPEAT_CONFIRMED:-}}" >> "$FREVIEW_LOG"; printf 'REVIEW review %s (AI_REVIEW_CWD=%s) [TEMP_WORKTREE=%s TEMP_BRANCH=%s]\\n' "$*" "$AI_REVIEW_CWD" "$AI_REVIEW_TEMP_WORKTREE" "$AI_REVIEW_TEMP_BRANCH" >> "$FREVIEW_LOG"; }}
             review-mx() {{ printf 'REVIEW review-mx %s (AI_REVIEW_CWD=%s) [TEMP_WORKTREE=%s TEMP_BRANCH=%s]\\n' "$*" "$AI_REVIEW_CWD" "$AI_REVIEW_TEMP_WORKTREE" "$AI_REVIEW_TEMP_BRANCH" >> "$FREVIEW_LOG"; }}
             review-subagents() {{ printf 'REVIEW review-subagents %s (AI_REVIEW_CWD=%s) [TEMP_WORKTREE=%s TEMP_BRANCH=%s]\\n' "$*" "$AI_REVIEW_CWD" "$AI_REVIEW_TEMP_WORKTREE" "$AI_REVIEW_TEMP_BRANCH" >> "$FREVIEW_LOG"; }}
             self-review() {{ printf 'REVIEW self-review %s (AI_REVIEW_CWD=%s) [TEMP_WORKTREE=%s TEMP_BRANCH=%s]\\n' "$*" "$AI_REVIEW_CWD" "$AI_REVIEW_TEMP_WORKTREE" "$AI_REVIEW_TEMP_BRANCH" >> "$FREVIEW_LOG"; }}
@@ -255,6 +256,15 @@ class FreviewWorktreeFixture:
             _freview_prompt_dirty_action() {{
                 printf 'DIRTY_PROMPT %s\\n' "$*" >> "$FREVIEW_LOG"
                 print -r -- "${{FREVIEW_DIRTY_ACTION:-abort}}"
+            }}
+            # 実キャッシュの記録に依存しないよう、レビュー済み記録の照会だけ差し替える
+            bash() {{
+                if [[ "${{2:-}}" == --self-reviewed ]]; then
+                    printf 'REPEAT_LOOKUP %s (pwd=%s)\n' "${{*:2}}" "$PWD" >> "$FREVIEW_LOG"
+                    print -rn -- "${{FREVIEW_REVIEW_RECORD:-}}"
+                else
+                    command bash "$@"
+                fi
             }}
             {command} {args}
             exit_code=$?
@@ -302,6 +312,41 @@ class FreviewWorktreeModeTest(FreviewWorktreeFixture, unittest.TestCase):
         # 既存worktreeを使う経路では一時worktreeを作らず、削除対象も記録しない
         self.assertEqual([c for c in calls if c.startswith("WT ")], [], calls)
         self.assertIn("[TEMP_WORKTREE= TEMP_BRANCH=]", review_calls[0])
+
+    REPEAT_ENV = {
+        "FREVIEW_HEAD_OID": "abc123",
+        "FREVIEW_REVIEW_RECORD": "abc123\tself-review\t2026-12-23 17:30\n",
+    }
+
+    def test_repeat_review_declined_stops_before_any_worktree_change(self):
+        for no_worktree in ("", "1"):
+            with self.subTest(no_worktree=no_worktree):
+                self.log.unlink(missing_ok=True)
+                result, values = self.run_freview(
+                    extra_env={**self.REPEAT_ENV, "FREVIEW_NO_PR_WORKTREE": no_worktree})
+                self.assertEqual(values["__STATUS"], "130", result.stderr)
+                calls = self.calls()
+                self.assertIn(f"REPEAT_LOOKUP --self-reviewed 42 abc123 (pwd={self.repo})", calls)
+                for prefix in ("WT ", "GH pr checkout", "REVIEW ", "DIRTY_PROMPT"):
+                    self.assertFalse([c for c in calls if c.startswith(prefix)], calls)
+
+    def test_repeat_review_accepted_asks_once_and_tells_review(self):
+        result, values = self.run_freview(
+            extra_env={**self.REPEAT_ENV, "FREVIEW_CONFIRM_ANSWER": "yes"})
+        self.assertEqual(values["__STATUS"], "0", result.stderr)
+        calls = self.calls()
+        self.assertEqual(len([c for c in calls if c.startswith("CONFIRM ")]), 1, calls)
+        self.assertIn("REPEAT_CONFIRMED=1", calls)
+
+    def test_repeat_check_is_left_to_review_when_head_is_unknown(self):
+        result, values = self.run_freview()
+        self.assertEqual(values["__STATUS"], "0", result.stderr)
+        self.assertIn("REPEAT_CONFIRMED=", self.calls())
+
+    def test_repeat_check_is_skipped_for_no_merge(self):
+        result, values = self.run_freview(args="--no-merge", extra_env=self.REPEAT_ENV)
+        self.assertEqual(values["__STATUS"], "0", result.stderr)
+        self.assertFalse([c for c in self.calls() if c.startswith(("CONFIRM ", "REPEAT_LOOKUP"))])
 
     def test_freview_mx_launches_review_mx_and_labels_the_pickers(self):
         result, values = self.run_freview(command="freview-mx")

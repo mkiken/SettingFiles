@@ -739,8 +739,8 @@ _review_merge_selected() {
     "${launcher}" "$@"
 }
 
-# self-reviewのrun_dirには起動時のPR headRefOidを入れた self_fix を置く。
-# 3AIの指摘を検証・修正する対話セッション（pr-self-review --from-run）へ最終段を切り替える目印で、
+# self-reviewのrun_dirには起動時のPR headRefOidを入れた self_fix と、種類を入れた self_variant を置く。
+# self_fix は3AIの指摘を検証・修正する対話セッション（pr-self-review --from-run）へ最終段を切り替える目印で、
 # 通常のreviewはこれが無いためreview-mergeへ進む。ファイルで渡すのは watch_specs と同様、
 # pane run送信の欠落でrun_dirや種別が壊れないようにするため
 _review_finalize() {
@@ -788,12 +788,35 @@ _review_resolve_self_variant() {
     fi
 }
 
+# 同じコミットのセルフレビューが完了済みなら、前回の種類と日時を示して続行するか確認する。
+# 中止は正常操作なので、popupがエラー待ちにならない $EXIT_CODE_SIGINT を返す
+# 引数: 対象ディレクトリ, pr_number, headRefOid
+_review_confirm_repeat() {
+    local target_dir="$1" pr_number="$2" head_oid="$3"
+
+    local records
+    records=$(
+        builtin cd -q "${target_dir}" 2>/dev/null &&
+            bash "$HOME/.config/ai-pr/bin/ai_review_run_dir.sh" --self-reviewed "${pr_number}" "${head_oid}"
+    )
+    # 記録の1列目はSHA。一致しない出力は記録とみなさない
+    [[ "${records}" == "${head_oid}"$'\t'* ]] || return 0
+
+    echo "PR #${pr_number} のコミット ${head_oid[1,7]} はセルフレビュー済みです:" >&2
+    local sha kind reviewed_at
+    while IFS=$'\t' read -r sha kind reviewed_at; do
+        echo "  ${kind} (${reviewed_at})" >&2
+    done <<< "${records}"
+    confirm "同じコミットを再レビューしますか？" --no-cancel-msg || return $EXIT_CODE_SIGINT
+}
+
 # レビューの共通フロー: ランディレクトリ作成 → AI起動 → 完了待ち → review-merge
 # herdrではレビューごとに専用workspace(review-<ディレクトリ名>)を作り、完了待ち以降を
 # その初期タブ=orchestratorタブ(_review_watch)へ委譲して即return、
 # tmuxでは従来どおりカレントウィンドウで完了待ちする
 # 環境変数 AI_REVIEW_CWD が設定されていれば、herdr経路のworkspace/タブ/ラベルは
 # $PWD ではなくそのパスを基準にする（worktreeピッカー経由のfreviewが使う）
+# AI_REVIEW_REPEAT_CONFIRMED=1 は、同一コミットの再レビュー確認を呼び出し元で済ませた印
 # 引数: variant(review/review-subagents。workspaceラベルの前置に使う) claude_fn gemini_fn codex_fn [--no-merge] [pr] [prompt...]
 _review_run() {
     setopt localoptions extendedglob
@@ -837,6 +860,23 @@ _review_run() {
     local -a review_args=("${pr_number}")
     [[ -n "${review_prompt}" ]] && review_args+=("${review_prompt}")
 
+    # self-review系は修正段で「レビュー後にPR headが動いていない」ことを照合するため、
+    # 起動時点のheadRefOidを記録する。取得できなければAIを起動する前に失敗させる。
+    # 再レビューの確認で中止したときにrun_dirやlatestを変えないよう、run_dir作成より前に行う
+    local head_oid=""
+    if (( ! no_merge )) && [[ "${variant}" == self-review* ]]; then
+        head_oid=$(
+            builtin cd -q "${AI_REVIEW_CWD:-${PWD}}" 2>/dev/null &&
+                gh pr view "${pr_number}" --json headRefOid --jq .headRefOid
+        ) && [[ -n "${head_oid}" ]] || {
+            echo "PRのheadRefOidを取得できません: ${pr_number}" >&2
+            return 1
+        }
+        if [[ "${AI_REVIEW_REPEAT_CONFIRMED:-}" != 1 ]]; then
+            _review_confirm_repeat "${AI_REVIEW_CWD:-${PWD}}" "${pr_number}" "${head_oid}" || return $?
+        fi
+    fi
+
     # run_dirのslug(owner__repo)はgit remoteから決まるため、レビュー対象ディレクトリ
     # （worktreeピッカー経由ならAI_REVIEW_CWD）側で解決する。呼び出し元シェルの$PWD基準だと
     # 別リポジトリのslugでrun_dirが作られ、同番PRのラン保持(prune)や--latest解決が混線する
@@ -849,18 +889,9 @@ _review_run() {
         bash "$HOME/.config/ai-pr/bin/ai_review_run_dir.sh" "${pr_number}"
     ) || return 1
 
-    # self-review系は修正段で「レビュー後にPR headが動いていない」ことを照合するため、
-    # 起動時点のheadRefOidを記録する。取得できなければAIを起動する前に失敗させる
-    if (( ! no_merge )) && [[ "${variant}" == self-review* ]]; then
-        local head_oid
-        head_oid=$(
-            builtin cd -q "${AI_REVIEW_CWD:-${PWD}}" 2>/dev/null &&
-                gh pr view "${pr_number}" --json headRefOid --jq .headRefOid
-        ) && [[ -n "${head_oid}" ]] || {
-            echo "PRのheadRefOidを取得できません: ${pr_number}" >&2
-            return 1
-        }
+    if [[ -n "${head_oid}" ]]; then
         print -r -- "${head_oid}" > "${run_dir}/self_fix" || return 1
+        print -r -- "${variant}" > "${run_dir}/self_variant" || return 1
     fi
 
     # freviewが作った一時worktreeは、レポートサーバーの明示終了時に削除できるようrun_dirへ記録する
