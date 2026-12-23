@@ -395,12 +395,15 @@ class HerdrPluginNotifyTest(unittest.TestCase):
         )
         for state, output, status, review, should_notify in cases:
             with self.subTest(state=state, output=output, status=status, review=review):
+                renames = []
                 result, events = self.run_plugin(
                     agent="codex", agent_status=status, codex_transcript=transcript,
                     review_session=review, review_output=output, review_output_state=state,
+                    rename_observer=renames,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(bool(events), should_notify, events)
+                self.assertEqual(renames, ["w1:t4|CODEX_IDWAIT4" if should_notify else "w1:t4|CODEX_IDDONE4"])
 
     def test_done_status_notifies_with_completion_title(self):
         result, events = self.run_plugin(agent="claude", agent_status="done")
@@ -660,15 +663,37 @@ class HerdrPluginNotifyTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(renames, ["w1:t4|CODEX_IDDONE4"])
 
-    def test_codex_review_waiting_label_survives_notification_suppression(self):
+    def test_codex_review_completion_label_with_posting_guidance(self):
         answer = "レビュー結果です。投稿する番号を指定してください。"
+        guidance = (
+            "",
+            '\n\n> To post any findings as GitHub PR comments, use the `pr-comment-post` skill:'
+            '\n> Tell me: "pr-comment-post スキルで 1 3 5 を投稿して" (specifying item numbers)',
+            "\n\n> GitHub に指摘を投稿する場合は「`pr-comment-post` スキルで 1 3 を投稿して」"
+            "のように番号を指定してください。\n\nレビュー用の一時ファイルは削除済みです。"
+            "\n\n### 未完了・未決\nなし\n\n### 自己改善チェック\n該当なし",
+        )
+        for footer in guidance:
+            with self.subTest(footer=footer):
+                renames = []
+                result, events = self.run_plugin(
+                    agent="codex", codex_transcript=self.codex_transcript_fixture(assistant_text=answer + footer),
+                    review_session=True, review_output=answer, rename_observer=renames,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(events, [])
+                self.assertEqual(renames, ["w1:t4|CODEX_IDDONE4"])
+
         renames = []
         result, events = self.run_plugin(
-            agent="codex", codex_transcript=self.codex_transcript_fixture(assistant_text=answer),
+            agent="codex",
+            codex_transcript=self.codex_transcript_fixture(
+                assistant_text=answer + guidance[-1] + "\n\n対象ブランチを教えてください。",
+            ),
             review_session=True, review_output=answer, rename_observer=renames,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(events)
+        self.assertIn("sound=request", events)
         self.assertEqual(renames, ["w1:t4|CODEX_IDWAIT4"])
 
     def test_codex_done_with_implementation_model_menu_uses_wait_summary(self):

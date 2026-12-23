@@ -148,7 +148,7 @@ if [[ "$agent" == "codex" && -n "$session_id" \
     eval "$analysis"
     if [[ "$agent_status" == "done" && "${WAITING_FOR_USER_RESPONSE:-}" == "true" ]] \
        && print -rn -- "${LAST_ASSISTANT_MESSAGE:-}" | python3 "${REPO_ROOT}/shell/tmux/herdr_review_sessions.py" output-matches "$agent" "$session_id" 2>/dev/null; then
-      print -r -- '{"waiting":true,"review_suppressed":true}'
+      print -r -- '{"waiting":false,"review_suppressed":true}'
       exit 0
     fi
     source "${REPO_ROOT}/shell/tmux/ai_notification_summary.sh" 2>/dev/null || exit 0

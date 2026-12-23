@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -52,7 +53,24 @@ def output_matches(agent, session_id, message):
         if not output.is_absolute() or output.stat().st_mtime_ns <= target.stat().st_mtime_ns:
             return False
         content = output.read_text(encoding="utf-8").split()
-        return bool(content) and content == message.split()
+        words = message.split()
+        if not content or words[:len(content)] != content:
+            return False
+
+        footer = " ".join(words[len(content):])
+        if not footer:
+            return True
+
+        # A question after the posting instructions must still be treated as waiting.
+        return re.fullmatch(
+            r'> To post any findings as GitHub PR comments, use the `pr-comment-post` skill: '
+            r'> Tell me: "pr-comment-post スキルで [0-9]+(?: [0-9]+)* を投稿して" \(specifying item numbers\)'
+            r'|> GitHub に指摘を投稿する場合は「`pr-comment-post` スキルで [0-9]+(?: [0-9]+)* を投稿して」'
+            r'のように番号を指定してください。'
+            r'(?: レビュー用の一時ファイルは削除済みです。)?'
+            r'(?: ### 未完了・未決 なし)?(?: ### 自己改善チェック 該当なし)?',
+            footer,
+        ) is not None
     except (OSError, ValueError, TypeError):
         return False
 
