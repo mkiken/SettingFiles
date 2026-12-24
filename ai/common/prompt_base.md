@@ -44,6 +44,17 @@ When declaring shell variables, avoid zsh special parameters such as `status` an
 
 - Prefer `type <name>` to resolve zsh symbols; `typeset -f` misses aliases.
 
+# Start From the Latest Branch
+
+Before the first task in a repository that investigates or changes its files, `git fetch` and bring the current branch up to date with its same-name remote branch; skip for questions unrelated to repository content.
+
+- Behind only: `git merge --ff-only`.
+- Diverged with a clean worktree: merge the same-name remote branch (no rebase), following the repository's commit-message convention; this merge commit needs no confirmation, pushing it still does.
+- Conflict, or uncommitted changes that block the update or coexist with divergence: abort any merge you started, report, and stop. Never stash, reset, or commit to get past it.
+- Do not merge the parent or default branch into a feature branch.
+- While side effects are forbidden (e.g. plan mode), leave the branch as is, investigate `origin/<branch>` via `git show` / `git grep`, and update before implementing.
+- Detached HEAD, no same-name remote branch, or a failed fetch: say so and continue on the local state.
+
 # Cross-Repository Work
 
 Before working on files in a repository other than the session's project — editing, running its tooling, or committing there — read that repository's root AI instruction file (CLAUDE.md / AGENTS.md / GEMINI.md, whichever exists) and follow it, including commit message conventions and pre-commit verification; out-of-project instruction files are not auto-loaded into the session.
