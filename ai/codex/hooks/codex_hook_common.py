@@ -16,6 +16,7 @@ from typing import Any
 # symlinkデプロイでも resolve() がリポジトリ実体へ解決するため相対で辿れる。
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "shell" / "tmux"))
 from claude_transcript_analyze import build_time_fields
+from herdr_review_sessions import output_matches
 
 
 QUESTION_SCAN_TAIL_LENGTH = 500
@@ -391,10 +392,17 @@ def analyze_hook_input(input_data: dict[str, Any]) -> dict[str, Any]:
         assistant_messages_for_detection[-1] if assistant_messages_for_detection else last_assistant_message
     )
     is_subagent = is_subagent_metadata(input_data) or has_subagent_session_meta
+    waiting_for_user_response = assistant_response_needs_user_input(last_assistant_message_for_detection)
+    herdr_review_suppressed = (
+        input_data.get("check_herdr_review_completion") is True
+        and waiting_for_user_response
+        and output_matches("codex", session_id, last_assistant_message_for_detection, assistant_response_needs_user_input)
+    )
 
     return {
         "is_subagent_session": is_subagent,
-        "waiting_for_user_response": assistant_response_needs_user_input(last_assistant_message_for_detection),
+        "waiting_for_user_response": waiting_for_user_response,
+        "herdr_review_suppressed": herdr_review_suppressed,
         "first_user_message": user_messages[0] if user_messages else "",
         "last_user_message": user_messages[-1] if user_messages else "",
         "last_assistant_message": last_assistant_message,
@@ -433,6 +441,7 @@ def format_analysis_for_eval(result: dict[str, Any]) -> str:
             f"LAST_TIMESTAMP={shlex.quote(str(result.get('last_timestamp') or ''))}",
             f"SESSION_DURATION_FORMATTED={shlex.quote(duration)}",
             f"COMPLETION_TIME_JST={shlex.quote(completion)}",
+            *(["HERDR_REVIEW_SUPPRESSED=true"] if result.get("herdr_review_suppressed") else []),
         ]
     )
 

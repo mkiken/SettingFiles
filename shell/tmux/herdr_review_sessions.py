@@ -41,7 +41,7 @@ def matches(agent, session_id):
         return False
 
 
-def output_matches(agent, session_id, message):
+def output_matches(agent, session_id, message, needs_user_input=None):
     target = state_path(agent, session_id)
     if target is None:
         return False
@@ -53,24 +53,38 @@ def output_matches(agent, session_id, message):
         if not output.is_absolute() or output.stat().st_mtime_ns <= target.stat().st_mtime_ns:
             return False
         content = output.read_text(encoding="utf-8").split()
-        words = message.split()
+        words = message.split(None, len(content))
         if not content or words[:len(content)] != content:
             return False
 
-        footer = " ".join(words[len(content):])
-        if not footer:
+        if len(words) == len(content):
             return True
+        footer = words[-1]
 
-        # A question after the posting instructions must still be treated as waiting.
-        return re.fullmatch(
+        if re.fullmatch(
             r'> To post any findings as GitHub PR comments, use the `pr-comment-post` skill: '
             r'> Tell me: "pr-comment-post スキルで [0-9]+(?: [0-9]+)* を投稿して" \(specifying item numbers\)'
             r'|> GitHub に指摘を投稿する場合は「`pr-comment-post` スキルで [0-9]+(?: [0-9]+)* を投稿して」'
             r'のように番号を指定してください。'
             r'(?: レビュー用の一時ファイルは削除済みです。)?'
             r'(?: ### 未完了・未決 なし)?(?: ### 自己改善チェック 該当なし)?',
+            " ".join(footer.split()),
+        ):
+            return True
+
+        if needs_user_input is None:
+            return False
+
+        # shortcut: recognizes observed Japanese posting guidance; extend from real replies.
+        remaining, count = re.subn(
+            r'(?:^|(?<=[。\n]))[ \t]*(?:>[ \t]*)?GitHub\s*に\s*(?:指摘を)?投稿する場合は'
+            r'「`pr-comment-post`\s+スキルで\s+[0-9]+(?:\s+[0-9]+)*\s+を投稿して」'
+            r'(?:のように番号を|と)指定してください。',
+            '',
             footer,
-        ) is not None
+            count=1,
+        )
+        return count == 1 and not needs_user_input(remaining)
     except (OSError, ValueError, TypeError):
         return False
 

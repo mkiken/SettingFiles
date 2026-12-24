@@ -696,6 +696,35 @@ class HerdrPluginNotifyTest(unittest.TestCase):
         self.assertIn("sound=request", events)
         self.assertEqual(renames, ["w1:t4|CODEX_IDWAIT4"])
 
+    def test_codex_review_completion_with_posting_guidance_among_followup_notes(self):
+        output = "レビュー結果です。"
+        for posting in (
+            "GitHub に投稿する場合は「`pr-comment-post` スキルで 1 を投稿して」と指定してください。",
+            "GitHub に指摘を投稿する場合は「`pr-comment-post` スキルで 1  3 を投稿して」"
+            "のように番号を指定してください。",
+        ):
+            message = (
+                f"{output}\n\nレビュー結果は[指定ファイル](/tmp/codex.md)に保存しました。{posting}"
+                "\n\n### 推測・仮定\n再現テストで確認しました。"
+                "\n\n### 未完了・未決\n- [ ] 指摘1の対応方針を PR 作成者が決める。"
+                "\n\n### 自己改善チェック\n該当なし"
+            )
+            for followup in ("", "\n\n対象ブランチを教えてください。"):
+                with self.subTest(posting=posting, followup=followup):
+                    renames = []
+                    result, events = self.run_plugin(
+                        agent="codex", review_session=True, review_output=output,
+                        codex_transcript=self.codex_transcript_fixture(assistant_text=message + followup),
+                        rename_observer=renames,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    if followup:
+                        self.assertEqual(renames, ["w1:t4|CODEX_IDWAIT4"])
+                        self.assertIn("sound=request", events)
+                    else:
+                        self.assertEqual(renames, ["w1:t4|CODEX_IDDONE4"])
+                        self.assertEqual(events, [])
+
     def test_codex_done_with_implementation_model_menu_uses_wait_summary(self):
         message = ("Luna を推奨します。\n\n"
                    "1. Use Luna subagent (Recommended)\n"

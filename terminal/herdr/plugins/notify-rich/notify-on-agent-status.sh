@@ -142,12 +142,13 @@ if [[ "$agent" == "codex" && -n "$session_id" \
       && "$agent_status" == (done|blocked) ]]; then
   codex_notification="$(
     setopt bsd_echo 2>/dev/null
-    analysis="$(jq -n --arg sid "$session_id" '{session_id: $sid}' 2>/dev/null \
+    analysis="$(jq -n --arg sid "$session_id" --arg agent_status "$agent_status" \
+      '{session_id: $sid, check_herdr_review_completion: ($agent_status == "done")}' 2>/dev/null \
       | python3 "${REPO_ROOT}/ai/codex/hooks/codex_hook_common.py" analyze 2>/dev/null)"
     [[ $? -ne 0 || -z "$analysis" ]] && exit 0
+    unset HERDR_REVIEW_SUPPRESSED
     eval "$analysis"
-    if [[ "$agent_status" == "done" && "${WAITING_FOR_USER_RESPONSE:-}" == "true" ]] \
-       && print -rn -- "${LAST_ASSISTANT_MESSAGE:-}" | python3 "${REPO_ROOT}/shell/tmux/herdr_review_sessions.py" output-matches "$agent" "$session_id" 2>/dev/null; then
+    if [[ "${HERDR_REVIEW_SUPPRESSED:-}" == "true" ]]; then
       print -r -- '{"waiting":false,"review_suppressed":true}'
       exit 0
     fi
