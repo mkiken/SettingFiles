@@ -126,9 +126,10 @@ If behavior preservation is uncertain, require approval too.
 Before the first question, classify every finding and number those requiring
 approval. Begin the `question` text of every item confirmation, including
 design-choice questions, with `【進捗】判断 2/5（今回: 項目3）`. Recount from the
-item list each time; never increment from memory. 判断 counts items the user has
-decided (the first question shows 0); a repeated question on the same item does
-not add to it. The denominator is all items requiring approval, excluding
+item list each time; never increment from memory. The 判断 numerator is the
+position of the item being asked: items the user has already decided plus one
+(the first question shows 1, the last equals the denominator); a repeated
+question on the same item keeps its number. The denominator is all items requiring approval, excluding
 automatic repairs; add an item that later needs approval and drop one that
 another repair resolved. Count CI repairs and review findings separately.
 

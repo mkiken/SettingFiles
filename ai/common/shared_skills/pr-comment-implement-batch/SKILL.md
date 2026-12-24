@@ -109,8 +109,10 @@ Begin the `question` text of every item confirmation, including
 `needs-user-decision` and failure questions, with
 `【進捗】判断 2/5（今回: 項目3）`, using the item's list number. Recount from the
 item list each time; never increment from memory. The denominator is all
-unskipped items. 判断 counts items settled by 承認 or スキップ in this loop (the
-first question shows 0); 修正依頼 or a repeated question does not add to it.
+unskipped items. The 判断 numerator is the position of the item being asked:
+items already settled by 承認 or スキップ in this loop plus one (the first question
+shows 1, the last equals the denominator); after 修正依頼 or on a repeated
+question, the item keeps its number.
 
 ## Finalize
 

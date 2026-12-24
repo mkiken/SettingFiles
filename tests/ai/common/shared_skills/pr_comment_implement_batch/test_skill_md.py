@@ -80,6 +80,8 @@ class PrCommentImplementBatchContractTest(unittest.TestCase):
             "`【進捗】判断 2/5（今回: 項目3）`",
             "Recount from the item list each time; never increment from memory",
             "The denominator is all unskipped items",
+            "plus one (the first question shows 1, the last equals the denominator)",
+            "keeps its number",
         ):
             self.assertIn(contract, loop)
 
