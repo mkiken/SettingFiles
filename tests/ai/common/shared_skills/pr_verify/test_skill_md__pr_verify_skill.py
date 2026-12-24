@@ -56,6 +56,30 @@ class PrVerifyContractTest(unittest.TestCase):
             with self.subTest(requirement=requirement):
                 self.assertIn(requirement, content)
 
+    def test_superseded_cleanup_is_limited_to_unpublished_own_runs(self):
+        content = " ".join((SKILL / "SKILL.md").read_text().split())
+        cleanup = content.split("### Offer superseded run cleanup", 1)[1].split(
+            "## Publish and verify", 1
+        )[0]
+        for requirement in (
+            "verified the same PR, and direct evidence shows this session created",
+            "Never infer that from names, paths or timestamps",
+            "never pushed: it has no upstream and the publication remote, queried now, has no such branch",
+            "An unreachable remote disqualifies it",
+            "clean, including untracked files",
+            "If none qualifies, do not ask",
+            "`前回分を残す`",
+            "`前回分のworktreeとブランチを削除する`",
+            "Delete only after this run's publication is verified",
+            "recheck every condition and the shown commit",
+            "without force",
+            "on the listed branches only",
+            "Never delete a pushed branch or remote ref",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, cleanup)
+        self.assertIn("The sole exception is a superseded unpublished run the user chooses to delete", content)
+
     def test_completion_always_offers_pr_body_recording(self):
         content = " ".join((SKILL / "SKILL.md").read_text().split())
         report = content.split("## Report and preserve", 1)[1].split(

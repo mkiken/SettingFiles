@@ -18,6 +18,8 @@ publication remote, record every existing local branch and every branch on that
 remote with its name and SHA, before any Git mutation.
 Protect all of those branches, including past verification branches: never update
 or delete them. Only the verification branch created by this run may be changed.
+The sole exception is a superseded unpublished run the user chooses to delete under
+`Offer superseded run cleanup`.
 Fetch may update remote-tracking refs, but never fetch into a local branch.
 
 Resolve the PR repository, URL, state, base/head SHA and diff. Inspect changed
@@ -329,6 +331,34 @@ Wait for explicit publication approval. For revisions, regenerate the preview
 and ask again. If declined, retain the local commit and worktree and report
 their locations without publishing.
 
+### Offer superseded run cleanup
+
+When this run re-verifies a PR already verified earlier in this session, check
+whether the earlier run is a cleanup candidate. Require all of the following:
+
+- It verified the same PR, and direct evidence shows this session created its
+  worktree and branch. Never infer that from names, paths or timestamps.
+- Its branch was never pushed: it has no upstream and the publication remote,
+  queried now, has no such branch. An unreachable remote disqualifies it.
+- Its worktree, if still present, is on that branch and clean, including
+  untracked files. Its branch is checked out nowhere else.
+
+If none qualifies, do not ask. Otherwise ask separately from the publication
+choice, in the same confirmation when the platform supports it. Show each
+candidate's path, branch, commit and pinned head, and state that deletion discards
+the only copy of those results. Ask exactly:
+
+1. `前回分を残す`
+2. `前回分のworktreeとブランチを削除する`
+
+Delete only after this run's publication is verified; if publication is declined
+or fails, keep the earlier run. Immediately before deletion, recheck every
+condition and the shown commit; if anything changed, keep it and report. From the
+invoking worktree, run `git worktree remove <path>` without force, then
+`git branch -D <branch>`; this choice is the explicit approval for `-D` on the
+listed branches only. Verify both are absent. Never delete a pushed branch or
+remote ref.
+
 ## Publish and verify
 
 Immediately before pushing, resolve the current branch in the verification
@@ -370,12 +400,14 @@ For deletion, recheck that the branch was created by this run, ownership, branch
 saved commit and clean status including untracked files. From the invoking worktree, run
 `git worktree remove <verification-path>` without force. Verify the worktree is
 absent and the verification branch still points to the saved commit. Never
-delete the verification branch or its remote ref. Preserve any unexpected or
+delete the verification branch or its remote ref; only a superseded unpublished
+run may be deleted, under `Offer superseded run cleanup`. Preserve any unexpected or
 failed cleanup state; never discard files to make cleanup pass.
 
 On every exit, independently compare all recorded local and publication-remote
 branch names and SHAs with their current state, and recheck the invoking branch,
-HEAD and changes. If the remote is unreachable, report that its comparison was
+HEAD and changes. Report an approved superseded-run deletion as expected.
+If the remote is unreachable, report that its comparison was
 not verified. Report differences without restoring branches or overwriting
 concurrent work. Report the saved branch/commit, worktree disposition and how to
 resume with a new
