@@ -20,11 +20,34 @@ class ImplementationModelCheckTest(unittest.TestCase):
         self.assertIn(HEADING, self.full)
         self.assertNotIn("Fable Model Check", self.full)
 
-    def test_sonnet_and_haiku_skip_the_check(self):
+    def test_prose_plan_definition_covers_writing_and_excludes_mechanical_edits(self):
+        for required in (
+            "main work is writing or rewording natural language (AI prompts, skills, agent definitions, docs, articles)",
+            "Incidental comment/doc edits in a code plan, typo fixes, and replacements whose exact wording the plan already fixes do not count.",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, self.section)
+
+    def test_sonnet_and_haiku_skip_the_check_except_for_prose_plans(self):
         self.assertIn(
-            "result starts with `claude-sonnet-` or `claude-haiku-`, proceed straight to implementation",
+            "result starts with `claude-sonnet-` or `claude-haiku-`, also proceed straight to implementation unless the plan is a prose plan",
             self.section,
         )
+
+    def test_detection_failure_skips_the_check_for_every_plan(self):
+        self.assertIn(
+            "If the command fails, proceed straight to implementation, even for a prose plan.",
+            self.section,
+        )
+
+    def test_prose_plan_recommends_a_premium_model(self):
+        for required in (
+            "Prose plan on Sonnet or Haiku: recommend delegating to Opus",
+            "Prose plan on any other model: recommend continuing with the current model",
+            "regardless of the change size",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, self.section)
 
     def test_stated_model_wins_over_the_stale_transcript(self):
         # opusplan 切替直後は transcript の最終 assistant が Opus のまま。通知の明記を優先する

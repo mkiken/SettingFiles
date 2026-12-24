@@ -67,7 +67,8 @@ class PlanModelHandoffSkillContractTest(unittest.TestCase):
 
     def test_recommendation_follows_task_conditions_in_priority_order(self):
         conditions = (
-            "Luna: a simple task requiring only a small code change.",
+            "Prose plan, regardless of the change size: Sol when the detected model is `gpt-6.3-astra`; the current model when it matches `*-sol`.",
+            "Luna: otherwise, a simple task requiring only a small code change.",
             "Terra: otherwise, the implementation approach is fully decided and no implementation decisions remain.",
             "Sol: otherwise, including when classification is uncertain.",
         )
@@ -75,19 +76,29 @@ class PlanModelHandoffSkillContractTest(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
         self.assertIn("Give the recommendation's reason in one sentence.", self.normalized_skill)
 
+    def test_prose_plan_definition_covers_writing_and_excludes_mechanical_edits(self):
+        for required in (
+            "main work is writing or rewording natural language (AI prompts, skills, agent definitions, docs, articles)",
+            "Incidental comment/doc edits in a code plan, typo fixes, and replacements whose exact wording the plan already fixes do not count.",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, self.normalized_skill)
+
     def test_choice_order_for_each_recommendation(self):
         expected = {
             "Luna": ["Luna", "current model", "Terra", "Sol"],
             "Terra": ["Terra", "current model", "Sol", "Luna"],
             "Sol": ["Sol", "current model", "Terra", "Luna"],
+            "Current model": ["current model", "Sol", "Terra", "Luna"],
         }
         for model, choices in expected.items():
             with self.subTest(model=model):
                 self.assertIn(f"{model} recommended: {' / '.join(choices)}.", self.skill)
                 self.assertEqual(len(set(choices)), 4)
         for required in (
-            "recommended model first with `(Recommended)`",
+            "recommended choice first with `(Recommended)`",
             "current model second",
+            "When the current model is the recommendation, list the rest in Sol, Terra, Luna order",
             "remaining models in Terra, Sol, Luna order",
             "parent session remains on the detected model",
             "exactly one Sol `worker` subagent owns the entire accepted-plan execution",

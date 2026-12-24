@@ -34,22 +34,31 @@ If the result is empty, report `Implementation-model check skipped: active model
 
 ## Choose the implementation route
 
+A prose plan is one whose main work is writing or rewording natural language
+(AI prompts, skills, agent definitions, docs, articles). Incidental comment/doc
+edits in a code plan, typo fixes, and replacements whose exact wording the plan
+already fixes do not count.
+
 When the detected model is `gpt-6.3-astra`, or matches `*-sol`, select the
 recommendation from the accepted plan and request, in this user-specified order:
 
-- Luna: a simple task requiring only a small code change.
+- Prose plan, regardless of the change size: Sol when the detected model is
+  `gpt-6.3-astra`; the current model when it matches `*-sol`.
+- Luna: otherwise, a simple task requiring only a small code change.
 - Terra: otherwise, the implementation approach is fully decided and no implementation decisions remain.
 - Sol: otherwise, including when classification is uncertain.
 
 Give the recommendation's reason in one sentence. Follow the always-on
 `# User Confirmation` rules for presentation and number-only replies. List all
 four choices in the question and expose the first two in the choice UI. Put the
-recommended model first with `(Recommended)`, the current model second, and the
-remaining models in Terra, Sol, Luna order:
+recommended choice first with `(Recommended)`, the current model second, and the
+remaining models in Terra, Sol, Luna order. When the current model is the
+recommendation, list the rest in Sol, Terra, Luna order:
 
 - Luna recommended: Luna / current model / Terra / Sol.
 - Terra recommended: Terra / current model / Sol / Luna.
 - Sol recommended: Sol / current model / Terra / Luna.
+- Current model recommended: current model / Sol / Terra / Luna.
 
 Label model choices `Use <model> subagent` and the current-model choice
 `Continue with current model`. For each model choice, the parent session remains on the detected model; exactly one Sol `worker` subagent owns the entire accepted-plan execution when Sol is selected, exactly one Terra `worker` subagent owns the entire accepted-plan execution when Terra is selected, and exactly one Luna `worker` subagent owns the entire accepted-plan execution when Luna is selected. For the current-model choice, no implementation subagent is launched; the parent session keeps the detected model and owns the entire accepted-plan execution.

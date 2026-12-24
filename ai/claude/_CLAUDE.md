@@ -46,9 +46,18 @@ jq -r 'select(.type=="assistant" and (.isSidechain//false)==false) | .message.mo
   ~/.claude/projects/<project-slug>/<session-id>.jsonl | tail -1
 ```
 
-If the command fails, the stated model is Sonnet or Haiku, or the result starts with `claude-sonnet-` or `claude-haiku-`, proceed straight to implementation.
+A prose plan is one whose main work is writing or rewording natural language (AI prompts, skills, agent definitions, docs, articles). Incidental comment/doc edits in a code plan, typo fixes, and replacements whose exact wording the plan already fixes do not count.
 
-Otherwise (e.g. `claude-opus-*`, `claude-fable-*`), ask an `AskUserQuestion` before writing or running anything. Recommend Haiku only when the plan is a simple task needing just a small code change; otherwise (including when unsure) recommend Sonnet. Give the reason in one sentence, put the recommendation first with `(Recommended)`, and offer these three options:
+If the command fails, proceed straight to implementation, even for a prose plan. If the stated model is Sonnet or Haiku, or the result starts with `claude-sonnet-` or `claude-haiku-`, also proceed straight to implementation unless the plan is a prose plan.
+
+Otherwise, ask an `AskUserQuestion` before writing or running anything. Take the first matching recommendation, regardless of the change size for prose plans:
+
+- Prose plan on Sonnet or Haiku: recommend delegating to Opus. Offer only two options: delegate implementation to the Agent tool with `model: "opus"`, passing the full plan content in the prompt, or continue with the current model.
+- Prose plan on any other model: recommend continuing with the current model.
+- Simple task needing just a small code change: recommend Haiku.
+- Anything else, including when unsure: recommend Sonnet.
+
+Give the reason in one sentence and put the recommendation first with `(Recommended)`. Except for a prose plan on Sonnet or Haiku, offer these three options:
 
 - Delegate implementation to the Agent tool with `model: "haiku"`, passing the full plan content in the prompt.
 - Delegate implementation to the Agent tool with `model: "sonnet"`, passing the full plan content in the prompt.
