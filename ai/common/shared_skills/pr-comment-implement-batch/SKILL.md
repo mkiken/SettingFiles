@@ -105,6 +105,13 @@ for `already-satisfied` is committed). If verification fails, stop that item,
 report partial edits, and ask; never commit unverified work. Record per item:
 commit hash, disposition, reply draft.
 
+Begin the `question` text of every item confirmation, including
+`needs-user-decision` and failure questions, with
+`【進捗】判断 2/5（今回: 項目3）`, using the item's list number. Recount from the
+item list each time; never increment from memory. The denominator is all
+unskipped items. 判断 counts items settled by 承認 or スキップ in this loop (the
+first question shows 0); 修正依頼 or a repeated question does not add to it.
+
 ## Finalize
 
 From unskipped items, take unresolved review threads with ROLE bot or self and a

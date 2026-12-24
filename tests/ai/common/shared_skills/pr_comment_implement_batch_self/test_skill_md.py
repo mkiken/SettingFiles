@@ -32,6 +32,15 @@ class PrCommentImplementBatchSelfContractTest(unittest.TestCase):
         ):
             self.assertIn(contract, text)
 
+    def test_progress_counts_only_approval_items(self):
+        text = (SKILL / "SKILL.md").read_text()
+        loop = " ".join(text.split("5. Per-item loop", 1)[1].split("6. Finalize", 1)[0].split())
+        for contract in (
+            "progress line counts only unskipped `approval` threads",
+            "Add a demoted `auto` thread to the denominator",
+        ):
+            self.assertIn(contract, loop)
+
     def test_referenced_sections_still_exist(self):
         batch = BATCH.read_text()
         for section in ("Establish the target", "Collect items", "Choose flow",

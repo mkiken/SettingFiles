@@ -121,9 +121,19 @@ public API changes, dependency additions, weakened validation and persistent
 prompt changes. Do not expand into unrelated pre-existing cleanup.
 
 For EVERY behavior change, including an obvious bug fix, require approval.
-If behavior preservation is uncertain, require approval too. When approval is
-required, present and confirm one item at a time. Immediately before asking,
-explain in the conversation:
+If behavior preservation is uncertain, require approval too.
+
+Before the first question, classify every finding and number those requiring
+approval. Begin the `question` text of every item confirmation, including
+design-choice questions, with `【進捗】判断 2/5（今回: 項目3）`. Recount from the
+item list each time; never increment from memory. 判断 counts items the user has
+decided (the first question shows 0); a repeated question on the same item does
+not add to it. The denominator is all items requiring approval, excluding
+automatic repairs; add an item that later needs approval and drop one that
+another repair resolved. Count CI repairs and review findings separately.
+
+When approval is required, present and confirm one item at a time. Immediately
+before asking, explain in the conversation:
 
 - The repository-relative file:line and evidence, the triggering condition, and
   what happens today.

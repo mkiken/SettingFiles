@@ -53,10 +53,13 @@ section "Repair findings". Follow the batch skill's "Establish the target",
      observable, run the repository's targeted checks and `git diff --check`,
      stage explicit paths only, commit that thread alone following the
      repository convention. Record commit hash, `auto`, reply draft.
-   - `approval`: batch skill's loop unchanged.
+   - `approval`: batch skill's loop unchanged, except that its progress line
+     counts only unskipped `approval` threads.
    - If an `auto` thread fails verification or raises a new design choice, stop
      that thread, report partial edits, demote it to `approval` and ask
      (承認 / 修正依頼 / スキップ). Never commit unverified work.
+     Add a demoted `auto` thread to the denominator and begin its question with
+     the progress line too.
 6. Finalize as the batch skill does (single confirmation for push, reply and
    resolve; never force-push). The final per-thread table also shows whether
    each commit was `auto` or `approved`. Finalize confirmation is mandatory:

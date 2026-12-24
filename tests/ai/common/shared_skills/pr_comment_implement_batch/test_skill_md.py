@@ -72,6 +72,17 @@ class PrCommentImplementBatchContractTest(unittest.TestCase):
             with self.subTest(rule=rule):
                 self.assertIn(rule, loop)
 
+    def test_item_confirmations_show_recounted_progress(self):
+        text = (SKILL / "SKILL.md").read_text()
+        loop = " ".join(text.split("## Per-item loop", 1)[1].split("\n## ", 1)[0].split())
+        for contract in (
+            "Begin the `question` text of every item confirmation",
+            "`【進捗】判断 2/5（今回: 項目3）`",
+            "Recount from the item list each time; never increment from memory",
+            "The denominator is all unskipped items",
+        ):
+            self.assertIn(contract, loop)
+
     def test_referenced_sections_still_exist(self):
         self.assertIn("Decide whether the comment should be acted on", ANALYSIS.read_text())
         finalization = FINALIZATION.read_text()

@@ -54,6 +54,20 @@ class SelfReviewContractTest(unittest.TestCase):
         ):
             self.assertIn(contract, repair)
 
+    def test_item_confirmations_show_recounted_progress(self):
+        text = (SKILL / "SKILL.md").read_text()
+        repair = " ".join(text.split("## Repair findings", 1)[1]
+                          .split("## Confirm commit and push", 1)[0].split())
+        for contract in (
+            "Before the first question, classify every finding",
+            "Begin the `question` text of every item confirmation",
+            "`【進捗】判断 2/5（今回: 項目3）`",
+            "Recount from the item list each time; never increment from memory",
+            "excluding automatic repairs",
+            "Count CI repairs and review findings separately",
+        ):
+            self.assertIn(contract, repair)
+
     def test_ci_repairs_precede_review_and_require_published_passing_checks(self):
         text = " ".join((SKILL / "SKILL.md").read_text().split())
         for contract in (
