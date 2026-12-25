@@ -5,7 +5,7 @@ description: Use when adding, updating, or removing a Claude Code plugin in this
 
 # Claude Plugin Management
 
-Adding a Claude Code plugin to this repository touches four files plus tests, in a fixed pattern. Skipping any one of them is exactly how `tsumiki` ended up half-wired: its `marketplace add`/`install` pair sits inline in `mac/initialization/ai/claude.sh` with no setup function at all, so `mac/update` never reconciles it.
+Adding a Claude Code plugin to this repository touches four files plus tests, in a fixed pattern. Skipping any one of them leaves the plugin half-wired — for example, an inline `install` without a setup function is never reconciled by `mac/update`.
 
 ## Marketplace name vs. repo slug
 

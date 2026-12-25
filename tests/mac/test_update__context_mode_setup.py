@@ -117,6 +117,7 @@ class ContextModeSetupTest(unittest.TestCase):
 
                 "setup_claude_dig",
                 "setup_claude_ponytail",
+                "setup_claude_tsumiki",
                 "setup_claude_cache_tools",
             ),
             "mac/scripts/ai/gemini.sh": (
@@ -149,6 +150,7 @@ class ContextModeSetupTest(unittest.TestCase):
                     "setup_claude_dig",
 
                     "setup_claude_ponytail",
+                    "setup_claude_tsumiki",
                     "setup_claude_cache_tools",
                 ),
             ),
@@ -161,6 +163,7 @@ class ContextModeSetupTest(unittest.TestCase):
                     "setup_claude_dig",
 
                     "setup_claude_ponytail",
+                    "setup_claude_tsumiki",
                     "setup_claude_cache_tools",
                 ),
             ),
@@ -427,6 +430,17 @@ class ContextModeSetupTest(unittest.TestCase):
         # plugin ID/updateにrepo slugを誤用していないことを確認する
         self.assertNotIn("cache-tools@Sigsiguma/claude-code-cache-tools", script)
         self.assertNotIn("marketplace update Sigsiguma", script)
+
+    def test_claude_tsumiki_is_registered_and_installed_only_via_setup_function(self):
+        settings = json.loads(read_text("ai/claude/settings.json"))
+
+        self.assertTrue(settings["enabledPlugins"]["tsumiki@tsumiki"])
+        self.assertEqual(
+            settings["extraKnownMarketplaces"]["tsumiki"],
+            {"source": {"source": "git", "url": "https://github.com/classmethod/tsumiki.git"}},
+        )
+        # An inline install would bypass the reconciliation that mac/update relies on.
+        self.assertNotIn("claude plugin install", read_text("mac/initialization/ai/claude.sh"))
 
     def test_codex_ponytail_setup_uses_installed_guard_not_config_toml_fallback(self):
         codex = read_text("mac/scripts/ai/codex.sh")

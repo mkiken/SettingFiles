@@ -110,6 +110,29 @@ function setup_claude_ponytail() {
   # ponytail 自身が書き戻すため、リポジトリからの宣言管理はしない。
 }
 
+function setup_claude_tsumiki() {
+  echo "Ensuring Claude tsumiki plugin..."
+
+  require_ai_setup_command claude || return 1
+  require_ai_setup_command jq || return 1
+
+  if ! claude plugin marketplace list | /usr/bin/grep -Fq "tsumiki"; then
+    claude plugin marketplace add https://github.com/classmethod/tsumiki.git || return 1
+  fi
+
+  claude plugin marketplace update tsumiki || return 1
+
+  if claude plugin list --json | jq -e '.[] | select(.id == "tsumiki@tsumiki")' >/dev/null; then
+    claude plugin update tsumiki@tsumiki || return 1
+  else
+    claude plugin install tsumiki@tsumiki || return 1
+  fi
+
+  if ! claude plugin list --json | jq -e '.[] | select(.id == "tsumiki@tsumiki" and .enabled == true)' >/dev/null; then
+    claude plugin enable tsumiki@tsumiki || return 1
+  fi
+}
+
 function setup_claude_cache_tools() {
   echo "Ensuring Claude cache-tools plugin..."
 

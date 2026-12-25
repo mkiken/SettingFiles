@@ -64,14 +64,12 @@ npm install -g ccundo
 # 日本語設定にする
 ccundo language ja
 
-claude plugin marketplace add https://github.com/classmethod/tsumiki.git
-claude plugin install tsumiki@tsumiki
-
 setup_claude_superpowers
 setup_claude_rtk
 setup_claude_genshijin
 setup_claude_dig
 setup_claude_ponytail
+setup_claude_tsumiki
 setup_obsidian_skills || exit 1
 setup_claude_cache_tools
 
