@@ -38,6 +38,17 @@ class ApprovedOipIsolationTest(unittest.TestCase):
             with self.subTest(required=required):
                 self.assertIn(required, self.content)
 
+    def test_proposal_and_approval_question_name_target_repositories(self):
+        presentation = self.content.split("### Presentation", 1)[1].split("### Apply", 1)[0]
+        approval = self.content.split("## Presenting proposals for approval", 1)[1]
+        self.assertIn("Group the repository-root-relative paths under each target repository name", presentation)
+        for required in (
+            "name each target repository and state which files change and how",
+            "Use the same repository names in the plain-text confirmation question",
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required, approval)
+
 
 if __name__ == "__main__":
     unittest.main()

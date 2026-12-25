@@ -80,7 +80,7 @@ Loaded via the `task-completion` skill's `## Opportunistic Improvement Proposals
 ### Presentation
 
 - Surface every qualifying proposal (no per-session cap), ordered by relevance and importance.
-- Use the analysis-only Response format above. Under Proposed source changes, include a `Planned files` list of every repository-root-relative file that approval would edit or regenerate, plus affected assistants and regeneration notes.
+- Use the analysis-only Response format above. Under Proposed source changes, include a `Planned files` list of every file that approval would edit or regenerate, plus affected assistants and regeneration notes. Group the repository-root-relative paths under each target repository name. Resolve each target before asking for approval, even when the proposal edits a different repository from the session project.
 - Present each proposal per "Presenting proposals for approval" below, then ask approval per proposal via the platform-specific `# User Confirmation` mechanism — options per proposal: apply now / do not apply. Apply edits only to approved proposals.
 - Outside the Completion-Time Check, say nothing when no proposal qualifies.
 
@@ -116,4 +116,4 @@ The proposal block always follows the task's fully displayed deliverable output 
 
 When asking approval (mid-session or at the Completion-Time Check), print each proposal's full analysis — Background, Target behavior, Evidence, Diagnosis, Proposed source changes, Affected assistants — as plain response text immediately before the confirmation tool call, nothing in between. Re-print it there even if already shown earlier: text preceding a tool call may not be displayed, or may not appear adjacent to the dialog.
 
-For the same reason each question must be self-contained: the `question` field itself carries a condensed Background — the matched trigger criterion, the concrete session events, and which file gets what change (3-5 sentences) — so the user can decide from the dialog alone. A bare "add X?" is never sufficient; option labels and descriptions are supplements, not a substitute for the analysis.
+For the same reason each question must be self-contained: in the `question` field, name each target repository and state which files change and how. Include the matched trigger criterion and concrete session events in the same condensed Background (3-5 sentences) so the user can decide from the dialog alone. Use the same repository names in the plain-text confirmation question when no confirmation tool is available. A bare "add X?" is never sufficient; option labels and descriptions are supplements, not a substitute for the analysis.
