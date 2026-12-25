@@ -141,6 +141,8 @@ before asking, explain in the conversation:
 - The proposed patch, what happens after the change, and the affected callers
   and data.
 - The planned test conditions and expected results.
+- The recommended option for this item, following the shared Analytical
+  Judgments guidance.
 
 Use the platform's permitted user confirmation mechanism BEFORE editing and
 wait for the decision before moving to the next item. For review findings, ask

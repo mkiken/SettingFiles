@@ -47,6 +47,7 @@ class SelfReviewContractTest(unittest.TestCase):
             "repository-relative file:line and evidence",
             "affected callers and data",
             "planned test conditions and expected results",
+            "The recommended option for this item, following the shared Analytical Judgments guidance",
             "wait for the decision before moving to the next item",
             "承認 / HTML に残す / 対応しない",
             "leave that finding unedited for the review handoff",
