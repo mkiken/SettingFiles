@@ -53,8 +53,14 @@ section "Repair findings". Follow the batch skill's "Establish the target",
      observable, run the repository's targeted checks and `git diff --check`,
      stage explicit paths only, commit that thread alone following the
      repository convention. Record commit hash, `auto`, reply draft.
-   - `approval`: batch skill's loop unchanged, except that its progress line
-     counts only unskipped `approval` threads.
+   - `approval`: follow the batch skill's loop. The progress line counts only
+     unskipped `approval` threads. After restating the comment,
+     lead the recommendation with the concrete action: what to change, or
+     what to keep and how to reply. Follow with the evidence, benefits and
+     material drawbacks. If the evidence cannot support a recommendation,
+     explain the trade-off and ask what to prioritize.
+     Use 承認 / 修正依頼 / スキップ only as choice labels. For example:
+     「現行の除外判定を残し、誤設定時の実績への加算を防ぐためだと返信する方針を推奨します。」
    - If an `auto` thread fails verification or raises a new design choice, stop
      that thread, report partial edits, demote it to `approval` and ask
      (承認 / 修正依頼 / スキップ). Never commit unverified work.

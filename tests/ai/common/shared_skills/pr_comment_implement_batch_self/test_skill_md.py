@@ -41,6 +41,12 @@ class PrCommentImplementBatchSelfContractTest(unittest.TestCase):
         ):
             self.assertIn(contract, loop)
 
+    def test_item_recommendation_leads_with_the_action(self):
+        text = (SKILL / "SKILL.md").read_text()
+        loop = " ".join(text.split("5. Per-item loop", 1)[1].split("6. Finalize", 1)[0].split())
+        self.assertIn("lead the recommendation with the concrete action", loop)
+        self.assertIn("Use 承認 / 修正依頼 / スキップ only as choice labels", loop)
+
     def test_referenced_sections_still_exist(self):
         batch = BATCH.read_text()
         for section in ("Establish the target", "Collect items", "Choose flow",
