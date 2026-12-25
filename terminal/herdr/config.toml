@@ -37,7 +37,7 @@ previous_agent = "prefix+ctrl+p"
 key = "prefix+a"
 type = "popup"
 command = "$HOME/.herdr/scripts/herdr-popup-run.sh $HOME/.herdr/scripts/herdr-fork-session.sh"
-description = "fork current AI conversation -> right split"
+description = "fork current AI conversation -> new tab"
 
 [[keys.command]]
 key = "prefix+ctrl+g"

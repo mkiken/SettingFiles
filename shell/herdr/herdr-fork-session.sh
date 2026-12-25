@@ -28,6 +28,9 @@ cwd=$(jq -er '.result.pane | .foreground_cwd // .cwd | select(type == "string")'
   fail 'Could not read the working directory.'
 [[ "$cwd" == /* && -d "$cwd" ]] || fail 'The working directory is unavailable.'
 
+workspace_id=$(jq -er '.result.pane.workspace_id | select(type == "string" and length > 0)' <<<"$pane") ||
+  fail 'Could not read the workspace ID.'
+
 case "$agent" in
   codex) args=(fork "$session_id") ;;
   claude) args=(--resume "$session_id" --fork-session) ;;
@@ -39,10 +42,10 @@ printf -v command '%q ' command "$agent" "${args[@]}"
 launch_dir=$(_herdr_stage_launch "$command")
 trap '_herdr_cleanup_launch "$launch_dir"' EXIT
 
-printf 'Starting %s fork in the right pane…\n' "$agent"
-split=$("$herdr_bin" pane split --pane "$source_pane" --direction right --cwd "$cwd" --focus \
+printf 'Starting %s fork in a new tab…\n' "$agent"
+tab=$("$herdr_bin" tab create --workspace "$workspace_id" --cwd "$cwd" --focus \
   --env "SETTINGFILES_HERDR_LAUNCH=$launch_dir")
-new_pane=$(jq -er '.result.pane.pane_id | select(type == "string" and length > 0)' <<<"$split") ||
+new_pane=$(jq -er '.result.root_pane.pane_id | select(type == "string" and length > 0)' <<<"$tab") ||
   fail 'Could not read the new pane ID.'
 
 _herdr_wait_shell_ready "$new_pane" >/dev/null

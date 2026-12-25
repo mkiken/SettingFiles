@@ -23,16 +23,16 @@ with calls_path.open("a") as log:
     log.write(json.dumps(args) + "\\n")
 if args[:2] == ["pane", "get"]:
     print(os.environ["PANE"])
-elif args[:2] == ["pane", "split"]:
-    print('{"result":{"pane":{"pane_id":"w1:p2"}}}')
+elif args[:2] == ["tab", "create"]:
+    print('{"result":{"root_pane":{"pane_id":"w1:p2"}}}')
 elif args[:2] == ["pane", "wait-output"]:
     if not any(call[:2] == args[:2] for call in calls):
         sys.exit(1)
 elif args[:2] == ["pane", "run"] and args[-1] == "_herdr_receive_launch":
     if os.environ["DROP_LAUNCH"] == "1" or calls.count(args) == 0:
         sys.exit(0)
-    split = next(call for call in calls if call[:2] == ["pane", "split"])
-    launch_dir = Path(split[-1].split("=", 1)[1])
+    create = next(call for call in calls if call[:2] == ["tab", "create"])
+    launch_dir = Path(create[-1].split("=", 1)[1])
     command = launch_dir / "command"
     Path(os.environ["EXECUTED"]).write_text(command.read_text())
     command.rename(launch_dir / "started")
@@ -42,7 +42,7 @@ elif args[:2] not in (["pane", "run"], ["pane", "send-keys"]):
 
 
 class TestHerdrForkSession(unittest.TestCase):
-    def run_fork(self, agent, session_id=SESSION_ID, drop_launch=False, cwd_exists=True):
+    def run_fork(self, agent, session_id=SESSION_ID, drop_launch=False, cwd_exists=True, workspace_id="w1"):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             stub = root / "fake-herdr"
@@ -56,6 +56,7 @@ class TestHerdrForkSession(unittest.TestCase):
                 cwd.mkdir()
             pane = {
                 "agent": agent,
+                "workspace_id": workspace_id,
                 "foreground_cwd": str(cwd),
                 "agent_session": {
                     "agent": agent, "source": f"herdr:{agent}", "kind": "id", "value": session_id,
@@ -98,13 +99,13 @@ class TestHerdrForkSession(unittest.TestCase):
             with self.subTest(agent=agent):
                 result, calls, cwd, executed = self.run_fork(agent)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                get, split, *launch = calls
+                get, create, *launch = calls
                 self.assertEqual(get, ["pane", "get", "w1:p1"])
                 self.assertEqual(
-                    split[:-1], ["pane", "split", "--pane", "w1:p1", "--direction", "right",
-                                 "--cwd", cwd, "--focus", "--env"]
+                    create[:-1], ["tab", "create", "--workspace", "w1",
+                                  "--cwd", cwd, "--focus", "--env"]
                 )
-                self.assertTrue(split[-1].startswith("SETTINGFILES_HERDR_LAUNCH="))
+                self.assertTrue(create[-1].startswith("SETTINGFILES_HERDR_LAUNCH="))
                 self.assertEqual([call[:2] for call in launch], [
                     ["pane", "run"], ["pane", "wait-output"],
                     ["pane", "run"], ["pane", "wait-output"], ["pane", "send-keys"],
@@ -127,10 +128,16 @@ class TestHerdrForkSession(unittest.TestCase):
                 self.assertIn("AI conversation fork:", result.stderr)
                 self.assertEqual(calls, [["pane", "get", "w1:p1"]])
 
-    def test_missing_execution_marker_fails_and_leaves_the_new_pane_open(self):
+    def test_rejects_missing_workspace_id_before_creating_a_tab(self):
+        result, calls, _, _ = self.run_fork("claude", workspace_id=None)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("AI conversation fork:", result.stderr)
+        self.assertEqual(calls, [["pane", "get", "w1:p1"]])
+
+    def test_missing_execution_marker_fails_and_leaves_the_new_tab_open(self):
         result, calls, _, executed = self.run_fork("codex", drop_launch=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("AI conversation fork:", result.stderr)
         self.assertEqual(calls.count(["pane", "run", "w1:p2", "_herdr_receive_launch"]), 3)
-        self.assertNotIn(["pane", "close"], [call[:2] for call in calls])
+        self.assertNotIn("close", [call[1] for call in calls])
         self.assertEqual(executed, [])
