@@ -50,6 +50,10 @@ After agreement, prepare a verification design containing:
   conditions, expected result, command, and proposed test code for each case.
   List behaviors left out of verification and why.
 - Worktree path, verification branch, fixtures and temporary output locations.
+  Default to `verify/pr-<number>-<timestamp>` and adapt the name to any
+  repository-specific naming requirements. Check both local branches and the
+  publication remote for each candidate. If occupied, append a numeric suffix or
+  choose a fresh compliant name.
 - External effects, mock/log replacements, notification treatment and limitations.
 - If execution needs an early verification-branch push, its effects and approval
   point, plus any later evidence push's workflow reruns and alternatives.
@@ -176,9 +180,10 @@ ref when needed (including fork PRs). Verify their object IDs against the record
 SHAs; stop on mismatch rather than substituting a newer head. Do not checkout,
 update, commit on, or merge into any pre-existing branch.
 
-Choose `verify/pr-<number>-<timestamp>`, appending a numeric suffix if occupied.
-Check both local branches and the publication remote for each candidate; never
-reuse an existing branch. Confirm the destination path does not exist, then create:
+Recheck that the approved verification branch is absent locally and on the
+publication remote. If it became occupied, choose a fresh compliant name and
+present the revised design before proceeding. Confirm the destination path does
+not exist, then create:
 
 ```bash
 git worktree add -b <verification-branch> <verification-path> <pinned-head-sha>
