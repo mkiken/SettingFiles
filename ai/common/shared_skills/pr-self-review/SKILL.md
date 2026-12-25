@@ -99,8 +99,8 @@ or diverged. Record the verified current base and head for the review.
 
 After addressing existing comments and refreshing the target, skip the one-reviewer review stage. Read each result, merge duplicates across
 AIs, and verify every imported finding inline before repairing. If the SHA matches
-the PR head, a finding you judge false stays a remaining finding and only completed
-repairs leave the remaining set. If the SHA differs, re-verify every imported
+the PR head, a finding you judge false stays a remaining finding; only completed
+repairs and findings the user answered 対応しない leave the remaining set. If the SHA differs, re-verify every imported
 finding against the recorded head's code, callers, tests and PR diff. Use
 `git diff --no-color <base>...<head>` and render it with the existing diff helper's
 `--stdin` option so locations come from the recorded commits. Feed findings
@@ -144,9 +144,11 @@ before asking, explain in the conversation:
 
 Use the platform's permitted user confirmation mechanism BEFORE editing and
 wait for the decision before moving to the next item. For review findings, ask
-承認 / HTML に残す for the item just explained. On approval, perform and verify
+承認 / HTML に残す / 対応しない for the item just explained. On approval, perform and verify
 that repair before presenting the next item. On HTML に残す, leave that finding
-unedited for the review handoff. Deferred or rejected repairs remain findings.
+unedited for the review handoff. On 対応しない, leave the code unedited, exclude
+the finding from the handoff, and list it with its file:line in the conversation
+as 対応しない. Any other deferred or rejected repair remains a finding.
 If a specification or design choice is unresolved, explain the options and
 their effects, settle the choice first, then seek approval for the specific
 patch. For CI repairs, use the same one-item flow with approval or stopping
@@ -202,13 +204,14 @@ For `--from-run`, create the new run with `ai_review_run_dir.sh <PR_NUMBER>
 --from-run <RUN_DIR>`; it validates ownership and moves `temp_worktree` to the
 new run. Otherwise use `ai_review_run_dir.sh <PR_NUMBER>`.
 Its resolved run directory is the authorized output target for this invocation.
-Save only the remaining findings in the shared result format as `claude.md`
+Save only the remaining findings, without those answered 対応しない, in the shared result format as `claude.md`
 when running Claude or `codex.md` when running Codex. Write the no-findings
 result even when every issue was repaired or no issue was found. Do not include
 repair logs or extra commentary in this review result file.
 
 With `--from-run`, write each AI's remaining findings into a file under its
-original name. Omit completed repairs.
+original name. Omit completed repairs, and omit findings answered 対応しない from
+every AI's file that reported them.
 If the reviewed SHA differed, map each remaining finding to the verified path
 and lines of the published PR head at handoff, retaining source attribution.
 Report unmappable findings in the conversation. Renumber retained findings

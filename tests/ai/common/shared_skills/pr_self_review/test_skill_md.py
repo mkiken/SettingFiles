@@ -48,8 +48,10 @@ class SelfReviewContractTest(unittest.TestCase):
             "affected callers and data",
             "planned test conditions and expected results",
             "wait for the decision before moving to the next item",
-            "承認 / HTML に残す",
+            "承認 / HTML に残す / 対応しない",
             "leave that finding unedited for the review handoff",
+            "On 対応しない, leave the code unedited, exclude the finding from the handoff",
+            "Any other deferred or rejected repair remains a finding",
             "CI repairs, use the same one-item flow",
         ):
             self.assertIn(contract, repair)
@@ -100,7 +102,8 @@ class SelfReviewContractTest(unittest.TestCase):
         text = " ".join((SKILL / "SKILL.md").read_text().split())
         for contract in (
             "--from-run <RUN_DIR>", "<RUN_DIR>/self_fix",
-            "only completed repairs leave the remaining set",
+            "only completed repairs and findings the user answered 対応しない leave the remaining set",
+            "omit findings answered 対応しない from every AI's file",
             "--from-run <RUN_DIR>`; it validates ownership",
             "record moves to the new run",
         ):
