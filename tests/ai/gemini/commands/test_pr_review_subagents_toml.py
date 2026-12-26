@@ -39,8 +39,7 @@ class PrReviewSubagentsTomlIncrementalTest(unittest.TestCase):
 
     def test_fetches_previous_review_commit_in_first_commands(self):
         first_commands = self.pr_review_subagents.split("Run with `run_shell_command`:", 1)[-1].split("```", 2)[1]
-        self.assertIn("pulls/<PR_NUMBER>/reviews", first_commands)
-        self.assertIn(".user.login", first_commands)
+        self.assertIn("ai_review_run_dir.sh --last-reviewed <PR_NUMBER> gemini", first_commands)
 
     def test_incremental_check_precedes_launch_agents(self):
         check_pos = self.pr_review_subagents.find("### Incremental Re-review Check")

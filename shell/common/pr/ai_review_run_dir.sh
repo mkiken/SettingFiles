@@ -5,6 +5,8 @@
 #   ai_review_run_dir.sh --latest <pr_number>   最新ランディレクトリの実体パスを出力(作成しない)
 #   ai_review_run_dir.sh --mark-self-reviewed <pr_number> <sha> <種類>  セルフレビュー完了を記録
 #   ai_review_run_dir.sh --self-reviewed <pr_number> <sha>  そのコミットの完了記録を出力(SHA, 種類, 日時のTSV)
+#   ai_review_run_dir.sh --mark-reviewed <pr_number> <sha> <claude|codex|gemini>  レビューし終えたコミットを記録
+#   ai_review_run_dir.sh --last-reviewed <pr_number> <claude|codex|gemini>  そのAIの最後の記録を出力(なければ空)
 # 環境変数:
 #   AI_REVIEW_CACHE_ROOT  ベースディレクトリ(default: ~/.cache/ai-review)
 #   AI_REVIEW_RUN_ID      run-idの固定(テスト用。default: date +%Y%m%d-%H%M%S)
@@ -124,6 +126,34 @@ ai_review_self_reviewed() {
     awk -F '\t' -v sha="$2" '$1 == sha' "${pr_dir}/self_reviews.tsv"
 }
 
+ai_review_valid_ai() {
+    [[ "$1" =~ ^(claude|codex|gemini)$ ]] && return 0
+    echo "AI名が不正です: $1" >&2
+    return 2
+}
+
+# レビューし終えたコミットをAIごとに記録する(増分レビューの起点)
+ai_review_mark_reviewed() {
+    local pr_number="$1" sha="$2" ai="$3" pr_dir
+    ai_review_valid_ai "$ai" || return
+    if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+        echo "コミットSHAが不正です: $sha" >&2
+        return 2
+    fi
+    pr_dir=$(ai_review_pr_dir "$pr_number") || return 1
+    mkdir -p "$pr_dir" || return 1
+    printf '%s\t%s\t%s\n' "$sha" "$ai" "$(date '+%Y-%m-%d %H:%M')" >> "${pr_dir}/reviewed.tsv"
+}
+
+# そのAIが最後にレビューしたコミットを出力する。記録がなければ何も出力しない
+ai_review_last_reviewed() {
+    local pr_number="$1" ai="$2" pr_dir
+    ai_review_valid_ai "$ai" || return
+    pr_dir=$(ai_review_pr_dir "$pr_number") || return 1
+    [[ -f "${pr_dir}/reviewed.tsv" ]] || return 0
+    awk -F '\t' -v ai="$ai" '$2 == ai { sha = $1 } END { if (sha) print sha }' "${pr_dir}/reviewed.tsv"
+}
+
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     if [[ "${1:-}" == "--mark-self-reviewed" && $# -eq 4 ]]; then
         ai_review_mark_self_reviewed "$2" "$3" "$4"
@@ -131,6 +161,13 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
         ai_review_self_reviewed "$2" "$3"
     elif [[ "${1:-}" == --*self-reviewed ]]; then
         echo "使い方: $0 --mark-self-reviewed <pr_number> <sha> <種類> | --self-reviewed <pr_number> <sha>" >&2
+        exit 2
+    elif [[ "${1:-}" == "--mark-reviewed" && $# -eq 4 ]]; then
+        ai_review_mark_reviewed "$2" "$3" "$4"
+    elif [[ "${1:-}" == "--last-reviewed" && $# -eq 3 ]]; then
+        ai_review_last_reviewed "$2" "$3"
+    elif [[ "${1:-}" == --*-reviewed ]]; then
+        echo "使い方: $0 --mark-reviewed <pr_number> <sha> <AI> | --last-reviewed <pr_number> <AI>" >&2
         exit 2
     elif [[ "${1:-}" == "--latest" ]]; then
         shift

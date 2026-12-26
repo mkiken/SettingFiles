@@ -20,11 +20,8 @@ git branch --show-current
 git rev-parse HEAD
 bash ~/.config/ai-pr/bin/fetch_existing_comments.sh <PR_NUMBER>
 printenv AI_REVIEW_OUTPUT_FILE || true
-gh api user --jq .login
-gh api repos/{owner}/{repo}/pulls/<PR_NUMBER>/reviews --jq '[.[] | select(.user.login == "<MY_LOGIN>") | .commit_id] | last // empty'
+bash ~/.config/ai-pr/bin/ai_review_run_dir.sh --last-reviewed <PR_NUMBER> gemini
 ```
-
-Run `gh api user --jq .login` first and substitute its literal stdout string for `<MY_LOGIN>` in the `reviews` query (never use command substitution in `run_shell_command`).
 
 Local mode requires the current branch to match `headRefName`, local HEAD to match `headRefOid`, and `git cat-file -e <baseRefOid>^{commit}` to succeed. Otherwise use remote mode and inspect `headRefOid`, never local files.
 
@@ -34,7 +31,7 @@ Derive a compact manifest for every top-level inline thread (`kind=inline` and `
 
 ### Incremental Re-review Check
 
-The last command above fetches `<PREV_OID>` (the commit ID of your latest previous review on this PR).
+The last command above prints `<PREV_OID>` (the commit you last recorded as reviewed for this PR).
 - If `<PREV_OID>` is empty or equals `headRefOid`: proceed to launch agents for the whole PR.
 - If `<PREV_OID>` is non-empty and differs from `headRefOid`: check ancestry:
   - Local mode: `git merge-base --is-ancestor <PREV_OID> <headRefOid>`

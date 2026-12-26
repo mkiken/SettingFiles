@@ -212,6 +212,49 @@ class AiReviewRunDirTest(unittest.TestCase):
         self.assertTrue(self.trash_log.exists())
         self.assertIn("self-review", self.run_script("--self-reviewed", "123", self.SHA_A).stdout)
 
+    def last_reviewed(self, ai):
+        result = self.run_script("--last-reviewed", "123", ai)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.strip()
+
+    def test_last_reviewed_returns_the_newest_commit_of_the_same_ai(self):
+        cases = [
+            ("記録なし", None, ""),
+            ("他のAIの記録だけ", (self.SHA_B, "codex"), ""),
+            ("自分の記録", (self.SHA_A, "claude"), self.SHA_A),
+            ("後の記録を優先", (self.SHA_B, "claude"), self.SHA_B),
+            ("他のAIは影響しない", (self.SHA_A, "gemini"), self.SHA_B),
+        ]
+        for name, record, expected in cases:
+            with self.subTest(name):
+                if record:
+                    result = self.run_script("--mark-reviewed", "123", *record)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.last_reviewed("claude"), expected)
+
+    def test_reviewed_commands_reject_invalid_arguments_without_writing(self):
+        cases = [
+            ("--mark-reviewed", "123", "abc123", "claude"),
+            ("--mark-reviewed", "123", self.SHA_A, "other"),
+            ("--mark-reviewed", "123", self.SHA_A),
+            ("--last-reviewed", "123", "other"),
+            ("--last-reviewed", "123"),
+        ]
+        for args in cases:
+            with self.subTest(args=args):
+                result = self.run_script(*args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+        # 引数不足がランの新規作成に流れないことも確認する
+        self.assertFalse(self.cache.exists())
+
+    def test_reviewed_records_survive_run_pruning(self):
+        self.run_script("--mark-reviewed", "123", self.SHA_A, "claude")
+        for i in range(7):
+            result = self.run_script("123", run_id=f"20260726-000{i}")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.trash_log.exists())
+        self.assertEqual(self.last_reviewed("claude"), self.SHA_A)
+
 
 if __name__ == "__main__":
     unittest.main()

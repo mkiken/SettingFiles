@@ -39,8 +39,7 @@ class PrReviewTomlIncrementalTest(unittest.TestCase):
 
     def test_fetches_previous_review_commit_in_first_commands(self):
         first_commands = self.pr_review.split("CRITICAL: Run these commands FIRST", 1)[-1].split("```", 2)[1]
-        self.assertIn("pulls/<PR_NUMBER>/reviews", first_commands)
-        self.assertIn(".user.login", first_commands)
+        self.assertIn("ai_review_run_dir.sh --last-reviewed <PR_NUMBER> gemini", first_commands)
 
     def test_check_heading_exists(self):
         self.assertIn("### Incremental Re-review Check", self.pr_review)

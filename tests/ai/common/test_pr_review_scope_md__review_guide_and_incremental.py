@@ -37,6 +37,16 @@ class PrReviewScopeTest(unittest.TestCase):
     def test_review_md_is_embedded_in_every_specialist_payload(self):
         self.assertIn("embed the full `REVIEW.md` text in every specialist's task payload", self.content)
 
+    def test_previous_commit_comes_from_the_local_record(self):
+        self.assertIn("ai_review_run_dir.sh --last-reviewed <PR_NUMBER> <AI>", self.content)
+        self.assertIn("Empty output, or `<PREV_OID>` equals `headRefOid`: review the whole PR", self.content)
+        # 返信もレビューとして記録されるため、GitHubのレビューは起点にしない
+        self.assertNotIn("pulls/<PR_NUMBER>/reviews", self.content)
+
+    def test_only_completed_reviews_are_recorded(self):
+        self.assertIn("ai_review_run_dir.sh --mark-reviewed <PR_NUMBER> <headRefOid> <AI>", self.content)
+        self.assertIn("Do not record a review that failed, stopped midway, or was narrowed", self.content)
+
     def test_force_push_falls_back_to_whole_pr_without_asking(self):
         self.assertIn("is not an ancestor of `headRefOid`", self.content)
         self.assertIn("review the whole PR and state that at the top of the output", self.content)
