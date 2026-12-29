@@ -204,7 +204,8 @@ def load_dependency_map(map_path=DEPENDENCY_MAP_PATH, root=REPO_ROOT, test_ids=N
     for source in list(entries) + list(untested):
         if str(normalize_repo_path(source)) != source:
             raise ValueError(f"invalid dependency path: {source}")
-        if (root / source).is_dir():
+        source_path = root / source
+        if not source_path.is_symlink() and source_path.is_dir():
             raise ValueError(f"dependency path must name a file: {source}")
     if set(entries) & set(untested):
         raise ValueError("dependencies.toml entries overlap exclusions")

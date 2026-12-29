@@ -84,6 +84,25 @@ class RunTestsTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "uncollected"):
                 run_tests.load_dependency_map(map_path, root=root, test_ids=[])
 
+    def test_dependency_map_accepts_directory_symlink_but_not_directory(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            target = root / "tests/test_example.py"
+            target.parent.mkdir()
+            target.touch()
+            skill = root / "skill"
+            skill.mkdir()
+            (root / "link").symlink_to(skill, target_is_directory=True)
+            map_path = root / "dependencies.toml"
+            map_path.write_text('[extra_tests]\n"link" = ["tests/test_example.py"]')
+            self.assertEqual(
+                run_tests.load_dependency_map(map_path, root=root),
+                ({"link": ["tests/test_example.py"]}, {}),
+            )
+            map_path.write_text('[extra_tests]\n"skill" = ["tests/test_example.py"]')
+            with self.assertRaisesRegex(ValueError, "dependency path must name a file"):
+                run_tests.load_dependency_map(map_path, root=root)
+
     def test_full_suite_triggers_include_shared_files_and_deletion(self):
         self.assertTrue(run_tests.requires_full_suite(["tests/support.py"]))
         self.assertTrue(run_tests.requires_full_suite(["tests/run_tests.py"]))
